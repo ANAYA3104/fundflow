@@ -42,13 +42,13 @@ public record DistributionResponse(Long id, Long fundId, LocalDate distributionD
 
 	private static List<Step> steps(TierBreakdown tiers) {
 		Step capital = step(1, "Return of capital",
-				"The investor is owed " + tiers.capitalDue() + " of contributed capital",
+				"The investor is owed " + Money.format(tiers.capitalDue()) + " of contributed capital",
 				tiers.allocated(), tiers.returnOfCapital(), Money.ZERO);
 		Step preferred = step(2, "Preferred return",
-				"The investor is owed " + tiers.preferredDue() + " of 8% yearly preferred return",
+				"The investor is owed " + Money.format(tiers.preferredDue()) + " of 8% yearly preferred return",
 				capital.remaining(), tiers.preferredReturn(), Money.ZERO);
 		Step catchUp = step(3, "GP catch-up",
-				"The GP needs " + tiers.catchUpDue() + " to reach 20% of the profit distributed",
+				"The GP needs " + Money.format(tiers.catchUpDue()) + " to reach 20% of the profit distributed",
 				preferred.remaining(), Money.ZERO, tiers.catchUp());
 		Step split = step(4, "80/20 split",
 				"Whatever is left goes 80% to the investor and 20% to the GP",

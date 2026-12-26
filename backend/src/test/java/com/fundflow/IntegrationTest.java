@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Import;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Import({ TestcontainersConfiguration.class, ApiClient.class })
-@SpringBootTest
+@SpringBootTest(properties = { "fundflow.demo.username=demo", "fundflow.demo.password=test-password" })
 @AutoConfigureMockMvc
 public @interface IntegrationTest {
 }

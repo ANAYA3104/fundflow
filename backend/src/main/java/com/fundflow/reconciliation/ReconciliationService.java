@@ -12,6 +12,7 @@ import com.fundflow.capitalcall.Payment;
 import com.fundflow.capitalcall.PaymentService;
 import com.fundflow.capitalcall.RecordPaymentRequest;
 import com.fundflow.common.ConflictException;
+import com.fundflow.common.Money;
 import com.fundflow.common.NotFoundException;
 import com.fundflow.fund.Fund;
 import com.fundflow.fund.FundService;
@@ -79,7 +80,7 @@ public class ReconciliationService {
 		MatchResult result = compare(row.amount(), outstanding);
 		BankTransaction transaction = new BankTransaction(statement, row, result);
 		if (result == MatchResult.EXCESS) {
-			transaction.needsReview("Only " + outstanding + " is outstanding");
+			transaction.needsReview("Only " + Money.format(outstanding) + " is outstanding");
 		}
 		else if (fund.isSettledOn(row.date())) {
 			transaction.needsReview("Dated on or before the last distribution, so it needs a later payment date");
@@ -87,7 +88,7 @@ public class ReconciliationService {
 		else {
 			Payment payment = recordPayment(transaction, item.getId(), row.amount(), row.date());
 			transaction.posted(payment.getId(), result == MatchResult.MATCHED ? "Paid in full"
-					: item.getOutstandingAmount() + " is still outstanding");
+					: Money.format(item.getOutstandingAmount()) + " is still outstanding");
 		}
 		return transaction;
 	}
@@ -106,14 +107,14 @@ public class ReconciliationService {
 		BankTransaction transaction = lockForReview(transactionId);
 		CapitalCallItem item = capitalCallService.getItem(transaction.getFundId(), request.itemId());
 		if (request.amount().compareTo(transaction.getAmount()) > 0) {
-			throw new ConflictException("The bank transaction is only " + transaction.getAmount());
+			throw new ConflictException("The bank transaction is only " + Money.format(transaction.getAmount()));
 		}
 
 		LocalDate date = request.paymentDate() != null ? request.paymentDate() : transaction.getTransactionDate();
 		Payment payment = recordPayment(transaction, item.getId(), request.amount(), date);
 		BigDecimal rest = transaction.getAmount().subtract(payment.getAmount());
-		transaction.posted(payment.getId(), "Applied " + payment.getAmount() + " to " + item.getReference()
-				+ (rest.signum() > 0 ? ". Return " + rest + " to the payer." : ""));
+		transaction.posted(payment.getId(), "Applied " + Money.format(payment.getAmount()) + " to " + item.getReference()
+				+ (rest.signum() > 0 ? ". Return " + Money.format(rest) + " to the payer." : ""));
 		return transaction;
 	}
 

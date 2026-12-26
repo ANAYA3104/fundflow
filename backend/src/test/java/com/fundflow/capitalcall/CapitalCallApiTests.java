@@ -77,7 +77,7 @@ class CapitalCallApiTests {
 
 		api.postJson(CALLS, call("c2", "3000.01"))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.detail").value("The call exceeds the unfunded commitment of 3000.00"));
+				.andExpect(jsonPath("$.detail").value("The call exceeds the unfunded commitment of 3,000.00"));
 		created(CALLS, call("c3", "3000"));
 	}
 

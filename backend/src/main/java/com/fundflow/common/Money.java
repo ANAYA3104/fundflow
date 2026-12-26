@@ -2,6 +2,7 @@ package com.fundflow.common;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Locale;
 
 /** The money rules in one place: always 2 decimals, HALF_EVEN rounding. */
 public final class Money {
@@ -24,6 +25,11 @@ public final class Money {
 	/** Calculates amount x part / whole, rounded to 2 decimals. */
 	public static BigDecimal share(BigDecimal amount, BigDecimal part, BigDecimal whole) {
 		return amount.multiply(part).divide(whole, 2, RoundingMode.HALF_EVEN);
+	}
+
+	/** For messages that people read: 1234.50 becomes 1,234.50. */
+	public static String format(BigDecimal amount) {
+		return String.format(Locale.ROOT, "%,.2f", amount);
 	}
 
 }

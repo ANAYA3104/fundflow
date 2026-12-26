@@ -16,19 +16,32 @@
 ### Run it (PowerShell, from the project root)
 
 ```powershell
-Copy-Item .env.example .env   # first time only; then edit the password
+Copy-Item .env.example .env   # first time only; then edit the passwords
 docker compose up -d
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-Then open http://localhost:8081/actuator/health
+In a second terminal, from the project root:
+
+```powershell
+cd frontend
+npm install                   # first time only
+npm run dev
+```
+
+Then open http://localhost:5173 and log in with DEMO_USERNAME and DEMO_PASSWORD from `.env`.
 
 ### Run the tests (Docker Desktop must be running)
 
 ```powershell
 cd backend
 .\mvnw.cmd verify
+```
+
+```powershell
+cd frontend
+npm test
 ```
 
 ## Phase 2: Funds, investors, commitments (done)
@@ -110,4 +123,25 @@ cd backend
 - One bank transaction can be applied to one investor share, not split over several.
 - If a payment that came from a statement is reversed, its bank transaction stays POSTED.
 
-## Next: Phase 6, UI
+## Phase 6: UI and login (done)
+
+- React app in `frontend/`: funds and investors, commitments, capital calls and payments, reconciliation, waterfall, ledger
+- One demo login with Spring Security; every API now needs it
+- 93 backend tests and 6 frontend tests; CI runs both
+- The whole flow was also clicked through once in a real browser (Edge), including phone width
+
+### Decisions
+
+- Login uses a session cookie that JavaScript cannot read. That is simpler and safer here than storing a token in the browser.
+- CSRF protection is on: the app reads a token from the XSRF-TOKEN cookie and returns it as a header.
+- The demo password comes from `DEMO_PASSWORD` and has no default, so the app does not start without it.
+- In development, Vite passes `/api` calls on to Spring Boot, so the browser sees one address and CORS is not needed.
+- Plain JavaScript and one CSS file, with no UI library, to keep the code easy to explain.
+- Each money form keeps its idempotency key until it succeeds, so retrying after a network error is safe.
+
+### Limitations
+
+- Swagger UI needs a login in the app first, in the same browser.
+- The real CSRF cookie is not covered by an automated test, because Spring's test helper replaces it.
+
+## Next: Phase 7, run and showcase

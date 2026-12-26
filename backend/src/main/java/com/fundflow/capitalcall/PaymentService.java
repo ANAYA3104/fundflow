@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.fundflow.common.BadRequestException;
 import com.fundflow.common.ConflictException;
+import com.fundflow.common.Money;
 import com.fundflow.common.NotFoundException;
 import com.fundflow.fund.Fund;
 import com.fundflow.fund.FundService;
@@ -55,7 +56,7 @@ public class PaymentService {
 		rejectIfSettled(fund, request.paymentDate());
 		if (request.amount().compareTo(item.getOutstandingAmount()) > 0) {
 			throw new ConflictException(
-					"The payment exceeds the outstanding amount of " + item.getOutstandingAmount());
+					"The payment exceeds the outstanding amount of " + Money.format(item.getOutstandingAmount()));
 		}
 
 		Payment payment = payments.save(

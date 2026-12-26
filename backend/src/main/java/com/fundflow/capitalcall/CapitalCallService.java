@@ -68,7 +68,7 @@ public class CapitalCallService {
 		List<Position> positions = positions(fundId, fundCommitments);
 		BigDecimal unfunded = positions.stream().map(Position::unfunded).reduce(Money.ZERO, BigDecimal::add);
 		if (request.amount().compareTo(unfunded) > 0) {
-			throw new ConflictException("The call exceeds the unfunded commitment of " + unfunded);
+			throw new ConflictException("The call exceeds the unfunded commitment of " + Money.format(unfunded));
 		}
 
 		CapitalCall call = calls.save(new CapitalCall(fund, request.callDate(), request.dueDate(),

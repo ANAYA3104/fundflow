@@ -1,5 +1,7 @@
 package com.fundflow;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,7 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Small helper that lets tests call the API and start from an empty database. */
+/** Small helper that lets tests call the API as a logged-in user and start from an empty database. */
 @TestComponent
 public class ApiClient {
 
@@ -35,15 +37,16 @@ public class ApiClient {
 	}
 
 	public ResultActions getJson(String url) throws Exception {
-		return mockMvc.perform(get(url));
+		return mockMvc.perform(get(url).with(user("demo")));
 	}
 
 	public ResultActions postJson(String url, String json) throws Exception {
-		return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json));
+		return mockMvc.perform(post(url).with(user("demo")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 	public ResultActions uploadCsv(String url, String csv) throws Exception {
-		return mockMvc.perform(multipart(url).file("file", csv.getBytes(StandardCharsets.UTF_8)));
+		return mockMvc.perform(multipart(url).file("file", csv.getBytes(StandardCharsets.UTF_8))
+				.with(user("demo")).with(csrf()));
 	}
 
 	/** Sends all requests at the same moment and returns their HTTP status codes. */

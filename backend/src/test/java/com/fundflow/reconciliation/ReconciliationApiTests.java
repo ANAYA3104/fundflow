@@ -62,7 +62,7 @@ class ReconciliationApiTests {
 				.andExpect(jsonPath("$.transactions[0].result").value("MATCHED"))
 				.andExpect(jsonPath("$.transactions[0].status").value("POSTED"))
 				.andExpect(jsonPath("$.transactions[1].result").value("SHORT"))
-				.andExpect(jsonPath("$.transactions[1].note").value("200000.00 is still outstanding"))
+				.andExpect(jsonPath("$.transactions[1].note").value("200,000.00 is still outstanding"))
 				.andExpect(jsonPath("$.transactions[2].result").value("EXCESS"))
 				.andExpect(jsonPath("$.transactions[2].status").value("NEEDS_REVIEW"))
 				.andExpect(jsonPath("$.transactions[3].result").value("UNKNOWN"))
@@ -127,7 +127,7 @@ class ReconciliationApiTests {
 		api.postJson("/api/bank-transactions/1/apply", apply(3, "250000")).andExpect(status().isConflict());
 		api.postJson("/api/bank-transactions/1/apply", apply(3, "200000")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("POSTED"))
-				.andExpect(jsonPath("$.note").value("Applied 200000.00 to CALL1-INV3. Return 50000.00 to the payer."));
+				.andExpect(jsonPath("$.note").value("Applied 200,000.00 to CALL1-INV3. Return 50,000.00 to the payer."));
 
 		expectCash("200000");
 		api.postJson("/api/bank-transactions/1/apply", apply(3, "1")).andExpect(status().isConflict());
