@@ -7,6 +7,7 @@ import FundLayout from './pages/FundLayout.jsx';
 import FundsPage from './pages/FundsPage.jsx';
 import LedgerPage from './pages/LedgerPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import OverviewPage from './pages/OverviewPage.jsx';
 import ReconciliationPage from './pages/ReconciliationPage.jsx';
 import WaterfallPage from './pages/WaterfallPage.jsx';
 
@@ -31,16 +32,17 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <Link to="/funds" className="brand">FundFlow</Link>
+        <Link to="/funds" className="brand"><img src="/favicon.svg" alt="" />FundFlow</Link>
         <span className="demo-note">Demo with made-up data</span>
         <span className="user">{user.username}</span>
-        <button className="link" onClick={logout}>Log out</button>
+        <button className="ghost" onClick={logout}>Log out</button>
       </header>
       <main>
         <Routes>
           <Route path="/funds" element={<FundsPage />} />
           <Route path="/funds/:fundId" element={<FundLayout />}>
-            <Route index element={<Navigate to="commitments" replace />} />
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={<OverviewPage />} />
             <Route path="commitments" element={<CommitmentsPage />} />
             <Route path="capital-calls" element={<CapitalCallsPage />} />
             <Route path="reconciliation" element={<ReconciliationPage />} />

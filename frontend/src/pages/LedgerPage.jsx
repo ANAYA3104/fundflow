@@ -1,9 +1,8 @@
+import { useState } from 'react';
 import { useOutletContext } from 'react-router';
-import { Card, Loaded, MoneyCell, Table } from '../components.jsx';
-import { formatLabel, formatMoney } from '../format.js';
+import { Card, Empty, Loaded, MoneyCell, Table } from '../components.jsx';
+import { formatLabel, formatMoney, sum } from '../format.js';
 import { useData } from '../hooks.js';
-
-const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
 
 /** The ledger shows zero amounts as empty cells, like a printed ledger. */
 const SideCell = ({ amount }) => <td className="number">{amount ? formatMoney(amount) : ''}</td>;
@@ -13,56 +12,66 @@ export default function LedgerPage() {
   const balances = useData(`/api/funds/${fund.id}/trial-balance`);
   const entries = useData(`/api/funds/${fund.id}/journal-entries`);
   const investors = useData('/api/investors');
+  const [account, setAccount] = useState(null); // null shows every account
   const investorName = (id) => investors.data?.find((investor) => investor.id === id)?.name ?? '';
 
   return (
     <>
       <Card title="Trial balance">
-        <p className="muted">Total debits always equal total credits. A negative balance is a credit balance.</p>
+        <p className="muted">Total debits always equal total credits. Click an account to see only its entries.</p>
         <Loaded request={balances}>
-          {(list) => (
-            <Table columns={['Account', '#Debit', '#Credit', '#Balance']} empty="Nothing has been posted yet.">
+          {(list) => list.length === 0 ? <Empty>Nothing has been posted yet.</Empty> : (
+            <Table columns={['Account', '#Debit', '#Credit', '#Balance']}>
               {list.map((row) => (
-                <tr key={row.account}>
-                  <td>{formatLabel(row.account)}</td>
+                <tr key={row.account} className={row.account === account ? 'selected' : undefined}>
+                  <td>
+                    <button className="link" aria-pressed={row.account === account}
+                      onClick={() => setAccount(row.account === account ? null : row.account)}>
+                      {formatLabel(row.account)}
+                    </button>
+                  </td>
                   <MoneyCell amount={row.totalDebit} />
                   <MoneyCell amount={row.totalCredit} />
                   <MoneyCell amount={row.balance} />
                 </tr>
               ))}
-              {list.length > 0 ? (
-                <tr className="total">
-                  <td>Total</td>
-                  <MoneyCell amount={sum(list, 'totalDebit')} />
-                  <MoneyCell amount={sum(list, 'totalCredit')} />
-                  <MoneyCell amount={sum(list, 'balance')} />
-                </tr>
-              ) : []}
+              <tr className="total">
+                <td>Total</td>
+                <MoneyCell amount={sum(list, 'totalDebit')} />
+                <MoneyCell amount={sum(list, 'totalCredit')} />
+                <MoneyCell amount={sum(list, 'balance')} />
+              </tr>
             </Table>
           )}
         </Loaded>
       </Card>
 
-      <Card title="Journal entries">
+      <Card title={account ? `Journal entries for ${formatLabel(account)}` : 'Journal entries'}
+        action={account && <button className="secondary" onClick={() => setAccount(null)}>Show all</button>}>
         <Loaded request={entries}>
-          {(list) => list.length === 0 ? <p className="muted">No entries yet.</p> : list.toReversed().map((entry) => (
-            <article key={entry.id} className="entry">
-              <h3>
-                {entry.id}. {entry.description} <small>{entry.entryDate}</small>
-                {entry.reversalOfId && <small> (reverses entry {entry.reversalOfId})</small>}
-              </h3>
-              <Table columns={['Account', 'Investor', '#Debit', '#Credit']}>
-                {entry.lines.map((line, index) => (
-                  <tr key={index}>
-                    <td>{formatLabel(line.account)}</td>
-                    <td>{investorName(line.investorId)}</td>
-                    <SideCell amount={line.debit} />
-                    <SideCell amount={line.credit} />
-                  </tr>
-                ))}
-              </Table>
-            </article>
-          ))}
+          {(list) => {
+            const visible = list.filter((entry) => !account || entry.lines.some((line) => line.account === account));
+            if (visible.length === 0) return <Empty>No entries yet.</Empty>;
+            return visible.toReversed().map((entry, index) => (
+              <details key={entry.id} className="entry" open={index === 0}>
+                <summary>
+                  {entry.id}. {entry.description}
+                  <small>{entry.entryDate}{entry.reversalOfId && `, reverses entry ${entry.reversalOfId}`}</small>
+                  <span className="number">{formatMoney(sum(entry.lines, 'debit'))}</span>
+                </summary>
+                <Table columns={['Account', 'Investor', '#Debit', '#Credit']}>
+                  {entry.lines.map((line, lineIndex) => (
+                    <tr key={lineIndex} className={line.account === account ? 'selected' : undefined}>
+                      <td>{formatLabel(line.account)}</td>
+                      <td>{investorName(line.investorId)}</td>
+                      <SideCell amount={line.debit} />
+                      <SideCell amount={line.credit} />
+                    </tr>
+                  ))}
+                </Table>
+              </details>
+            ));
+          }}
         </Loaded>
       </Card>
     </>

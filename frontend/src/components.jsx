@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { formatLabel, formatMoney } from './format.js';
+import { useEffect, useRef, useState } from 'react';
+import { formatCompact, formatLabel, formatMoney } from './format.js';
 
 const BADGE_COLOURS = {
   PAID: 'good', POSTED: 'good', MATCHED: 'good',
@@ -16,13 +16,28 @@ export function MoneyCell({ amount }) {
   return <td className="number">{formatMoney(amount)}</td>;
 }
 
-export function Card({ title, children }) {
+export function Card({ title, action, children }) {
   return (
     <section className="card">
-      {title && <h2>{title}</h2>}
+      {(title || action) && <div className="card-head"><h2>{title}</h2>{action}</div>}
       {children}
     </section>
   );
+}
+
+/** A headline number. Hover shows the exact amount. */
+export function Stat({ label, value, note }) {
+  return (
+    <div className="stat">
+      <span>{label}</span>
+      <strong title={formatMoney(value)}>{formatCompact(value)}</strong>
+      <small>{note}</small>
+    </div>
+  );
+}
+
+export function Empty({ children }) {
+  return <p className="empty-note">{children}</p>;
 }
 
 export function ErrorMessage({ error }) {
@@ -45,13 +60,12 @@ export function ErrorMessage({ error }) {
 /** Shows the loading and error states, so pages only deal with loaded data. */
 export function Loaded({ request, children }) {
   if (request.error) return <ErrorMessage error={request.error} />;
-  if (request.data === null) return <p className="muted">Loading…</p>;
+  if (request.data === null) return <div className="skeleton" aria-label="Loading" />;
   return children(request.data);
 }
 
-export function Table({ columns, empty, children }) {
-  const rows = Array.isArray(children) ? children.flat() : [children];
-  if (empty && rows.length === 0) return <p className="muted">{empty}</p>;
+/** A column name starting with # is right-aligned, for amounts. */
+export function Table({ columns, children }) {
   return (
     <div className="table-scroll">
       <table>
@@ -111,5 +125,30 @@ export function Form({ submitLabel, onSubmit, keepValues = false, children }) {
       </div>
       <ErrorMessage error={error} />
     </form>
+  );
+}
+
+/** A button that opens a pop-up. Its content receives a function that closes the pop-up. */
+export function DialogButton({ label, title, className, children }) {
+  const dialog = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (open && !dialog.current.open) dialog.current.showModal();
+  }, [open]);
+
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)}>{label}</button>
+      {open && (
+        <dialog ref={dialog} aria-label={title} onClose={() => setOpen(false)}>
+          <div className="card-head">
+            <h2>{title}</h2>
+            <button type="button" className="close" aria-label="Close" onClick={() => dialog.current.close()}>×</button>
+          </div>
+          {children(() => dialog.current?.close())}
+        </dialog>
+      )}
+    </>
   );
 }

@@ -39,3 +39,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  # Proves that a fresh clone starts with one command
+  full-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - run: sh scripts/smoke-test.sh
+      - if: failure()
+        run: docker compose logs

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
-import { Badge, Card, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
+import { Badge, Card, DialogButton, Empty, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
 import { formatLabel, formatMoney } from '../format.js';
 import { useData } from '../hooks.js';
+import { useToast } from '../toast.jsx';
 
 export default function ReconciliationPage() {
   const { fund } = useOutletContext();
@@ -11,16 +12,19 @@ export default function ReconciliationPage() {
   const statements = useData(url);
   const review = useData(`/api/funds/${fund.id}/bank-transactions/needs-review`);
   const calls = useData(`/api/funds/${fund.id}/capital-calls`);
+  const toast = useToast();
 
-  function refresh() {
+  function refresh(message) {
     statements.reload();
     review.reload();
     calls.reload();
+    toast(message);
   }
 
-  async function upload({ file }) {
-    await api.upload(url, file);
-    refresh();
+  async function upload(file) {
+    const statement = await api.upload(url, file);
+    const posted = statement.transactions.filter((transaction) => transaction.status === 'POSTED').length;
+    refresh(`${posted} payment(s) recorded from ${statement.fileName}`);
   }
 
   // Everything investors still owe, as choices for applying a bank transaction
@@ -28,99 +32,137 @@ export default function ReconciliationPage() {
 
   return (
     <>
-      <Card title="Upload a bank statement">
-        <p className="muted">
-          CSV with the columns bank_txn_id, date, amount, reference, payer_name. Uploading a file twice never pays twice.
-        </p>
-        <Form submitLabel="Upload" onSubmit={upload}>
-          <Field label="CSV file" name="file" type="file" accept=".csv,text/csv" />
-        </Form>
-      </Card>
+      <Card title="Upload a bank statement"><DropZone onFile={upload} /></Card>
 
-      <Card title="Needs review">
+      <Card title="Needs your decision">
         <Loaded request={review}>
-          {(list) => list.length === 0 ? <p className="muted">Nothing is waiting for you.</p> : list.map((transaction) => (
+          {(list) => list.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : list.map((transaction) => (
             <ReviewItem key={transaction.id} transaction={transaction} openItems={openItems} onResolved={refresh} />
           ))}
         </Loaded>
       </Card>
 
       <Loaded request={statements}>
-        {(list) => list.toReversed().map((statement) => (
-          <Card key={statement.id} title={`Statement ${statement.id}: ${statement.fileName}`}>
-            <p className="summary">
-              {Object.entries(statement.summary).map(([result, count]) => (
-                <span key={result}>{formatLabel(result)}: <strong>{count}</strong></span>
-              ))}
-            </p>
-            <Table columns={['Bank ID', 'Date', 'Payer', 'Reference', '#Amount', 'Result', 'Status', 'Note']}>
-              {statement.transactions.map((transaction) => (
-                <tr key={transaction.id}>
-                  <td>{transaction.bankTxnId}</td>
-                  <td className="nowrap">{transaction.date}</td>
-                  <td>{transaction.payerName}</td>
-                  <td>{transaction.reference}</td>
-                  <MoneyCell amount={transaction.amount} />
-                  <td><Badge code={transaction.result} /></td>
-                  <td>{formatLabel(transaction.status)}</td>
-                  <td>{transaction.note}</td>
-                </tr>
-              ))}
-            </Table>
-          </Card>
-        ))}
+        {(list) => list.toReversed().map((statement) => <Statement key={statement.id} statement={statement} />)}
       </Loaded>
     </>
   );
 }
 
-function ReviewItem({ transaction, openItems, onResolved }) {
-  const [action, setAction] = useState(null); // 'apply' or 'dismiss'
-  const suggested = openItems.find((item) => item.reference === transaction.reference) ?? openItems[0];
-  const outstanding = suggested ? suggested.amount - suggested.paidAmount : 0;
+/** Accepts a file by dropping it or by clicking to choose one. */
+function DropZone({ onFile }) {
+  const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
 
-  async function resolve(values) {
-    await api.post(`/api/bank-transactions/${transaction.id}/${action}`, values);
-    onResolved();
+  async function handle(file) {
+    if (!file || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onFile(file);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <article className="entry">
-      <h3>
-        <Badge code={transaction.result} /> {formatMoney(transaction.amount)} from {transaction.payerName}
-        <small> {transaction.date}, reference “{transaction.reference}”</small>
-      </h3>
-      <p>{transaction.note}</p>
-      {action === null && (
-        <p className="summary">
-          {openItems.length > 0 && <button onClick={() => setAction('apply')}>Apply to an investor</button>}
-          <button className="secondary" onClick={() => setAction('dismiss')}>Dismiss</button>
-        </p>
+    <>
+      <label className={`dropzone ${over ? 'over' : ''}`}
+        onDragOver={(event) => { event.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => { event.preventDefault(); setOver(false); handle(event.dataTransfer.files[0]); }}>
+        <input type="file" aria-label="CSV file" accept=".csv,text/csv" disabled={busy}
+          onChange={(event) => { handle(event.target.files[0]); event.target.value = ''; }} />
+        <strong>{busy ? 'Matching payments…' : 'Drop a CSV file here, or click to choose one'}</strong>
+        <small>Columns: bank_txn_id, date, amount, reference, payer_name. Uploading a file twice never pays twice.</small>
+      </label>
+      <ErrorMessage error={error} />
+    </>
+  );
+}
+
+function Statement({ statement }) {
+  const [filter, setFilter] = useState(null); // null shows every result
+  const visible = statement.transactions.filter((transaction) => !filter || transaction.result === filter);
+
+  return (
+    <Card title={`Statement ${statement.id}: ${statement.fileName}`}>
+      <div className="chips" role="group" aria-label="Filter by result">
+        <button aria-pressed={filter === null} onClick={() => setFilter(null)}>
+          All <strong>{statement.transactions.length}</strong>
+        </button>
+        {Object.entries(statement.summary).map(([result, count]) => (
+          <button key={result} aria-pressed={filter === result} disabled={count === 0} onClick={() => setFilter(result)}>
+            {formatLabel(result)} <strong>{count}</strong>
+          </button>
+        ))}
+      </div>
+      <Table columns={['Bank ID', 'Date', 'Payer', 'Reference', '#Amount', 'Result', 'Status', 'Note']}>
+        {visible.map((transaction) => (
+          <tr key={transaction.id}>
+            <td className="nowrap">{transaction.bankTxnId}</td>
+            <td className="nowrap">{transaction.date}</td>
+            <td>{transaction.payerName}</td>
+            <td>{transaction.reference}</td>
+            <MoneyCell amount={transaction.amount} />
+            <td><Badge code={transaction.result} /></td>
+            <td>{formatLabel(transaction.status)}</td>
+            <td>{transaction.note}</td>
+          </tr>
+        ))}
+      </Table>
+    </Card>
+  );
+}
+
+function ReviewItem({ transaction, openItems, onResolved }) {
+  const suggested = openItems.find((item) => item.reference === transaction.reference) ?? openItems[0];
+  const outstanding = suggested ? suggested.amount - suggested.paidAmount : 0;
+
+  async function resolve(action, values, message) {
+    await api.post(`/api/bank-transactions/${transaction.id}/${action}`, values);
+    onResolved(message);
+  }
+
+  return (
+    <article className="review">
+      <div>
+        <h3><Badge code={transaction.result} /> {formatMoney(transaction.amount)} from {transaction.payerName}</h3>
+        <p>{transaction.note}. <small>{transaction.date}, reference “{transaction.reference}”</small></p>
+      </div>
+      {openItems.length > 0 && (
+        <DialogButton label="Apply to an investor" title={`Apply ${formatMoney(transaction.amount)} from ${transaction.payerName}`}>
+          {(close) => (
+            <Form submitLabel="Record payment"
+              onSubmit={(values) => resolve('apply', values, 'Payment recorded').then(close)}>
+              <label className="field wide">
+                <span>Investor and capital call</span>
+                <select name="itemId" defaultValue={suggested.id} required>
+                  {openItems.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.investorName}, {item.reference}, owes {formatMoney(item.amount - item.paidAmount)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <MoneyField label="Amount to record" name="amount"
+                defaultValue={Math.min(transaction.amount, outstanding).toFixed(2)} />
+              <Field label="Payment date" name="paymentDate" type="date" defaultValue={transaction.date} />
+            </Form>
+          )}
+        </DialogButton>
       )}
-      {action === 'apply' && (
-        <Form submitLabel="Record payment" onSubmit={resolve}>
-          <label className="field wide">
-            <span>Investor and capital call</span>
-            <select name="itemId" defaultValue={suggested?.id} required>
-              {openItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.investorName}, {item.reference}, owes {formatMoney(item.amount - item.paidAmount)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <MoneyField label="Amount to record" name="amount"
-            defaultValue={Math.min(transaction.amount, outstanding).toFixed(2)} />
-          <Field label="Payment date" name="paymentDate" type="date" defaultValue={transaction.date} />
-          <button type="button" className="secondary" onClick={() => setAction(null)}>Cancel</button>
-        </Form>
-      )}
-      {action === 'dismiss' && (
-        <Form submitLabel="Dismiss transaction" onSubmit={resolve}>
-          <Field label="Reason" name="reason" maxLength={300} placeholder="For example: money sent back" />
-          <button type="button" className="secondary" onClick={() => setAction(null)}>Cancel</button>
-        </Form>
-      )}
+      <DialogButton label="Dismiss" title="Dismiss this transfer" className="secondary">
+        {(close) => (
+          <Form submitLabel="Dismiss transfer"
+            onSubmit={(values) => resolve('dismiss', values, 'Transfer dismissed').then(close)}>
+            <Field label="Reason" name="reason" maxLength={300} placeholder="For example: money sent back" />
+          </Form>
+        )}
+      </DialogButton>
     </article>
   );
 }

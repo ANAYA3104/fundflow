@@ -79,6 +79,7 @@ public class CapitalCallService {
 				call.addItem(fundCommitments.get(i), shares.get(i));
 			}
 		}
+		calls.flush(); // saves the items now, so they have ids for whoever uses the result
 		fund.closeToNewCommitments();
 		postToLedger(call);
 		return call;

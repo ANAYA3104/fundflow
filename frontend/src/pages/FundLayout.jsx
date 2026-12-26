@@ -3,6 +3,7 @@ import { Loaded } from '../components.jsx';
 import { useData } from '../hooks.js';
 
 const TABS = [
+  ['overview', 'Overview'],
   ['commitments', 'Commitments'],
   ['capital-calls', 'Capital calls'],
   ['reconciliation', 'Reconciliation'],

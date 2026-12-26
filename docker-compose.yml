@@ -1,20 +1,58 @@
+# Start everything:  docker compose up --build
+# Then open:         http://localhost:3000
+#
+# The passwords after ":-" are public demo values, so that a fresh clone starts with one command.
+# Every port is only reachable from this computer. Put your own values in .env (see .env.example).
 services:
   db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-fundflow}
+      POSTGRES_USER: ${DB_USER:-fundflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fundflow-local}
     ports:
-      # Only reachable from this computer
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 2s
       timeout: 3s
       retries: 15
+
+  backend:
+    build: backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-fundflow}
+      DB_USER: ${DB_USER:-fundflow}
+      DB_PASSWORD: ${DB_PASSWORD:-fundflow-local}
+      DEMO_USERNAME: ${DEMO_USERNAME:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-fundflow-demo}
+      SAMPLE_DATA: "true"
+      SERVER_PORT: 8081
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8081/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  web:
+    build: frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
 volumes:
   db-data:

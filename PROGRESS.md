@@ -13,11 +13,13 @@
 - Flyway owns the database tables. Hibernate only validates them.
 - Spring Security and the module packages are added when a phase first needs them.
 
-### Run it (PowerShell, from the project root)
+### Run it for development (PowerShell, from the project root)
+
+To only use the app, see "Run it" in `README.md`.
 
 ```powershell
-Copy-Item .env.example .env   # first time only; then edit the passwords
-docker compose up -d
+Copy-Item .env.example .env   # first time only
+docker compose up -d db
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
@@ -142,6 +144,21 @@ npm test
 ### Limitations
 
 - Swagger UI needs a login in the app first, in the same browser.
-- The real CSRF cookie is not covered by an automated test, because Spring's test helper replaces it.
+- The real CSRF cookie is not covered by the Java tests, because Spring's test helper replaces it. (Phase 7 covers it in `scripts/smoke-test.sh`.)
 
-## Next: Phase 7, run and showcase
+## Phase 7: Run and showcase (done)
+
+- `docker compose up --build` starts the database, backend and website with sample data at http://localhost:3000
+- New look: dark gradient background, an overview page per fund, a live waterfall with a slider, drag-and-drop upload, filters, dialogs and short confirmation messages
+- `README.md`, `DEMO.md`, `INTERVIEW.md` and `docs/LOAD_TEST.md`
+- 94 backend tests and 7 frontend tests; a new CI job starts the full app and logs in with `scripts/smoke-test.sh`
+- Every step of `DEMO.md` was clicked through once in a real browser (Edge), and the pages were checked at phone width
+
+### Decisions
+
+- Sample data is created through the normal services, so all rules apply. It only loads into an empty database.
+- Docker Compose has public demo passwords so that a fresh clone starts with one command. That is acceptable because every port is only reachable from the same computer. Real deployments must set their own.
+- nginx serves the website and forwards `/api`, so the browser sees one address, as in development.
+- The charts are plain HTML and CSS, with no chart library.
+
+## Next: Phase 8, optional deployment
