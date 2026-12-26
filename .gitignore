@@ -1,0 +1,11 @@
+# Secrets: never commit real passwords
+.env
+
+# Local tool data
+.sf/
+.vscode/
+
+# Build output
+target/
+node_modules/
+dist/
