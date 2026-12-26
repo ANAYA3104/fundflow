@@ -1,0 +1,61 @@
+package com.fundflow.fund;
+
+import java.util.List;
+
+import com.fundflow.common.ConflictException;
+import com.fundflow.common.NotFoundException;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Business rules for funds and the commitments made to them. */
+@Service
+@Transactional(readOnly = true)
+public class FundService {
+
+	private final FundRepository funds;
+
+	private final CommitmentRepository commitments;
+
+	private final InvestorService investorService;
+
+	public FundService(FundRepository funds, CommitmentRepository commitments, InvestorService investorService) {
+		this.funds = funds;
+		this.commitments = commitments;
+		this.investorService = investorService;
+	}
+
+	@Transactional
+	public Fund createFund(CreateFundRequest request) {
+		String name = request.name().strip();
+		if (funds.existsByNameIgnoreCase(name)) {
+			throw new ConflictException("A fund named '" + name + "' already exists");
+		}
+		return funds.save(new Fund(name, request.vintageYear()));
+	}
+
+	public List<Fund> listFunds() {
+		return funds.findAll(Sort.by("id"));
+	}
+
+	public Fund getFund(Long id) {
+		return funds.findById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
+	}
+
+	@Transactional
+	public Commitment addCommitment(Long fundId, CreateCommitmentRequest request) {
+		Fund fund = getFund(fundId);
+		Investor investor = investorService.getInvestor(request.investorId());
+		if (commitments.existsByFundIdAndInvestorId(fundId, investor.getId())) {
+			throw new ConflictException(
+					"Investor " + investor.getId() + " already has a commitment to fund " + fundId);
+		}
+		return commitments.save(new Commitment(fund, investor, request.amount()));
+	}
+
+	public List<Commitment> listCommitments(Long fundId) {
+		getFund(fundId); // 404 for an unknown fund, instead of an empty list
+		return commitments.findByFundIdOrderById(fundId);
+	}
+
+}

@@ -11,7 +11,7 @@
 
 - The app uses port 8081 because 8080 was already taken on the development PC. Change it with `SERVER_PORT`.
 - Flyway owns the database tables. Hibernate only validates them.
-- Spring Security, Swagger UI and the module packages are added when a phase first needs them.
+- Spring Security and the module packages are added when a phase first needs them.
 
 ### Run it (PowerShell, from the project root)
 
@@ -31,4 +31,20 @@ cd backend
 .\mvnw.cmd verify
 ```
 
-## Next: Phase 2, funds, investors and commitments
+## Phase 2: Funds, investors, commitments (done)
+
+- First Flyway migration: `fund`, `investor` and `commitment` tables, with rules enforced by the database too
+- APIs to create, list and view funds and investors, and to add and list a fund's commitments
+- Validation and one JSON error format (400 invalid, 404 not found, 409 conflict) in `common/GlobalExceptionHandler.java`
+- Swagger UI at http://localhost:8081/swagger-ui.html
+- 17 tests in total, including two simultaneous identical requests
+
+### Decisions
+
+- One commitment per investor per fund.
+- Fund names and investor emails are unique, ignoring upper and lower case.
+- All amounts are in a single currency, so there is no currency field.
+- There are no edit or delete APIs yet; the plan does not ask for them.
+- No login yet: the APIs are open. The demo login is planned with the UI in Phase 6.
+
+## Next: Phase 3, capital calls and ledger
