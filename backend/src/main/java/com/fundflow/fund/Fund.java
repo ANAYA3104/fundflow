@@ -17,6 +17,8 @@ public class Fund {
 
 	private int vintageYear;
 
+	private boolean closed;
+
 	protected Fund() {
 		// Required by JPA
 	}
@@ -36,6 +38,15 @@ public class Fund {
 
 	public int getVintageYear() {
 		return vintageYear;
+	}
+
+	public boolean isClosed() {
+		return closed;
+	}
+
+	/** Called by the first capital call. Later investors would need extra equalisation rules. */
+	public void closeToNewCommitments() {
+		this.closed = true;
 	}
 
 }

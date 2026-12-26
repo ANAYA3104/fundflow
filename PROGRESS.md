@@ -47,4 +47,21 @@ cd backend
 - There are no edit or delete APIs yet; the plan does not ask for them.
 - No login yet: the APIs are open. The demo login is planned with the UI in Phase 6.
 
-## Next: Phase 3, capital calls and ledger
+## Phase 3: Capital calls and ledger (done)
+
+- Capital calls split by commitment, with a payment reference per investor and the statuses ISSUED, PARTIALLY_PAID, PAID
+- Payments, and reversals for payments recorded by mistake
+- Double-entry ledger with journal entries and a trial balance per fund
+- 40 tests in total, including simultaneous calls, simultaneous payments and repeated requests
+
+### Decisions
+
+- The split uses the running total of all calls. Splitting each call alone would let rounding push the largest investor over their commitment.
+- The first capital call closes the fund to new commitments. Late investors would need equalisation rules, which are out of scope.
+- Issuing a call locks the fund row; a payment locks that investor's item row. This prevents two requests using the same money twice.
+- Clients send an `idempotencyKey`. Same key and same details returns the first result; same key with different details gives 409.
+- Java checks that each journal entry balances. Database triggers block changing or deleting ledger rows.
+- Journal entries: a call debits CAPITAL_CALLS_RECEIVABLE and credits CONTRIBUTED_CAPITAL; a payment debits CASH and credits CAPITAL_CALLS_RECEIVABLE.
+- A payment above the outstanding amount is rejected.
+
+## Next: Phase 4, waterfall

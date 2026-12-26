@@ -1,0 +1,53 @@
+package com.fundflow;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import org.springframework.boot.test.context.TestComponent;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** Small helper that lets tests call the API and start from an empty database. */
+@TestComponent
+public class ApiClient {
+
+	private final MockMvc mockMvc;
+
+	private final JdbcTemplate jdbc;
+
+	ApiClient(MockMvc mockMvc, JdbcTemplate jdbc) {
+		this.mockMvc = mockMvc;
+		this.jdbc = jdbc;
+	}
+
+	/** CASCADE also empties every table that refers to these. Ids start again from 1. */
+	public void emptyTables() {
+		jdbc.execute("TRUNCATE TABLE fund, investor RESTART IDENTITY CASCADE");
+	}
+
+	public ResultActions getJson(String url) throws Exception {
+		return mockMvc.perform(get(url));
+	}
+
+	public ResultActions postJson(String url, String json) throws Exception {
+		return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	/** Sends all requests at the same moment and returns their HTTP status codes. */
+	public List<Integer> postTogether(String url, List<String> bodies) throws Exception {
+		List<Callable<Integer>> requests = bodies.stream()
+				.<Callable<Integer>>map(body -> () -> postJson(url, body).andReturn().getResponse().getStatus())
+				.toList();
+		try (var threads = Executors.newFixedThreadPool(bodies.size())) {
+			return threads.invokeAll(requests).stream().map(Future::resultNow).toList();
+		}
+	}
+
+}

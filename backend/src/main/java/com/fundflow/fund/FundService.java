@@ -6,6 +6,7 @@ import com.fundflow.common.ConflictException;
 import com.fundflow.common.NotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Business rules for funds and the commitments made to them. */
@@ -42,9 +43,18 @@ public class FundService {
 		return funds.findById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
 	}
 
+	/** Locks the fund until the transaction ends, so changes to one fund happen one at a time. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Fund lockFund(Long id) {
+		return funds.findWithLockById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
+	}
+
 	@Transactional
 	public Commitment addCommitment(Long fundId, CreateCommitmentRequest request) {
-		Fund fund = getFund(fundId);
+		Fund fund = lockFund(fundId);
+		if (fund.isClosed()) {
+			throw new ConflictException("Fund " + fundId + " has already called capital and is closed to new commitments");
+		}
 		Investor investor = investorService.getInvestor(request.investorId());
 		if (commitments.existsByFundIdAndInvestorId(fundId, investor.getId())) {
 			throw new ConflictException(

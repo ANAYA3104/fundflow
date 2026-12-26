@@ -1,8 +1,8 @@
 package com.fundflow.fund;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
+import com.fundflow.common.Money;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -33,8 +33,7 @@ public class Commitment {
 	public Commitment(Fund fund, Investor investor, BigDecimal amount) {
 		this.fund = fund;
 		this.investor = investor;
-		// Always 2 decimals. UNNECESSARY means: fail instead of silently rounding a promised amount.
-		this.amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+		this.amount = Money.exact(amount);
 	}
 
 	public Long getId() {

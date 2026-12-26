@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import;
 /** Marks a test that runs the whole application against a temporary PostgreSQL database. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, ApiClient.class })
 @SpringBootTest
 @AutoConfigureMockMvc
 public @interface IntegrationTest {
