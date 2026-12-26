@@ -1,11 +1,11 @@
 # FundFlow progress
 
-## Phase 1: Setup (built locally, not yet pushed)
+## Phase 1: Setup (done)
 
 - Spring Boot 4.2.1 project for Java 25 in `backend/`, using the Maven wrapper
 - PostgreSQL 18 through `docker-compose.yml`; settings come from `.env`, which is not committed
 - One test: starts the whole app against a temporary PostgreSQL (Testcontainers) and checks its health
-- GitHub Actions workflow in `.github/workflows/ci.yml` (has not run yet)
+- GitHub Actions workflow in `.github/workflows/ci.yml` (first run passed)
 
 ### Decisions
 
