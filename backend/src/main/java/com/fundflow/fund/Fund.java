@@ -1,5 +1,7 @@
 package com.fundflow.fund;
 
+import java.time.LocalDate;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,6 +20,8 @@ public class Fund {
 	private int vintageYear;
 
 	private boolean closed;
+
+	private LocalDate lastDistributionDate;
 
 	protected Fund() {
 		// Required by JPA
@@ -47,6 +51,19 @@ public class Fund {
 	/** Called by the first capital call. Later investors would need extra equalisation rules. */
 	public void closeToNewCommitments() {
 		this.closed = true;
+	}
+
+	public LocalDate getLastDistributionDate() {
+		return lastDistributionDate;
+	}
+
+	public void recordDistribution(LocalDate date) {
+		this.lastDistributionDate = date;
+	}
+
+	/** True if a waterfall has already used the payments up to this date, so they must not change. */
+	public boolean isSettledOn(LocalDate date) {
+		return lastDistributionDate != null && !date.isAfter(lastDistributionDate);
 	}
 
 }

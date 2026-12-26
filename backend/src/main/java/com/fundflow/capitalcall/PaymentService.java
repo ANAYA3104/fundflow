@@ -1,11 +1,14 @@
 package com.fundflow.capitalcall;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 import com.fundflow.common.BadRequestException;
 import com.fundflow.common.ConflictException;
 import com.fundflow.common.NotFoundException;
+import com.fundflow.fund.Fund;
+import com.fundflow.fund.FundService;
 import com.fundflow.ledger.Account;
 import com.fundflow.ledger.JournalLine;
 import com.fundflow.ledger.LedgerService;
@@ -21,18 +24,25 @@ public class PaymentService {
 
 	private final CapitalCallItemRepository items;
 
+	private final FundService fundService;
+
 	private final LedgerService ledgerService;
 
-	public PaymentService(PaymentRepository payments, CapitalCallItemRepository items, LedgerService ledgerService) {
+	public PaymentService(PaymentRepository payments, CapitalCallItemRepository items, FundService fundService,
+			LedgerService ledgerService) {
 		this.payments = payments;
 		this.items = items;
+		this.fundService = fundService;
 		this.ledgerService = ledgerService;
 	}
 
 	@Transactional
 	public Payment recordPayment(Long itemId, RecordPaymentRequest request) {
-		// From here on, a second payment for the same item waits until this one is finished
-		CapitalCallItem item = lockItem(itemId);
+		Long fundId = items.findFundId(itemId).orElseThrow(() -> itemNotFound(itemId));
+		// From here on, other money events for the same fund wait until this one is finished.
+		// The item is read after locking, so its paid amount is up to date.
+		Fund fund = fundService.lockFund(fundId);
+		CapitalCallItem item = items.findById(itemId).orElseThrow(() -> itemNotFound(itemId));
 
 		Optional<Payment> earlier = payments.findByIdempotencyKey(request.idempotencyKey());
 		if (earlier.isPresent()) {
@@ -42,6 +52,7 @@ public class PaymentService {
 			return earlier.get();
 		}
 
+		rejectIfSettled(fund, request.paymentDate());
 		if (request.amount().compareTo(item.getOutstandingAmount()) > 0) {
 			throw new ConflictException(
 					"The payment exceeds the outstanding amount of " + item.getOutstandingAmount());
@@ -57,8 +68,8 @@ public class PaymentService {
 	/** Undoes a payment recorded by mistake. Both the payment and its ledger entry stay visible. */
 	@Transactional
 	public Payment reversePayment(Long paymentId, ReversePaymentRequest request) {
-		Long itemId = payments.findItemId(paymentId).orElseThrow(() -> paymentNotFound(paymentId));
-		CapitalCallItem item = lockItem(itemId);
+		Long fundId = payments.findFundId(paymentId).orElseThrow(() -> paymentNotFound(paymentId));
+		Fund fund = fundService.lockFund(fundId);
 		Payment payment = payments.findById(paymentId).orElseThrow(() -> paymentNotFound(paymentId));
 
 		if (payment.getReversedOn() != null) {
@@ -67,9 +78,10 @@ public class PaymentService {
 		if (request.reversalDate().isBefore(payment.getPaymentDate())) {
 			throw new BadRequestException("The reversal date cannot be before the payment date");
 		}
+		rejectIfSettled(fund, payment.getPaymentDate());
 
 		payment.markReversed(request.reversalDate());
-		item.removePayment(payment.getAmount());
+		payment.getItem().removePayment(payment.getAmount());
 		ledgerService.reverse(payment.ledgerKey(), request.reversalDate(), "Reversal of payment " + paymentId);
 		return payment;
 	}
@@ -81,8 +93,16 @@ public class PaymentService {
 		return payments.findByItemIdOrderById(itemId);
 	}
 
-	private CapitalCallItem lockItem(Long itemId) {
-		return items.findWithLockById(itemId).orElseThrow(() -> itemNotFound(itemId));
+	/** The capital each investor has paid in up to a date. The waterfall is based on this. */
+	public List<Contribution> listContributions(Long fundId, LocalDate date) {
+		return payments.findContributions(fundId, date);
+	}
+
+	private void rejectIfSettled(Fund fund, LocalDate paymentDate) {
+		if (fund.isSettledOn(paymentDate)) {
+			throw new ConflictException("Payments up to " + fund.getLastDistributionDate()
+					+ " are locked because a distribution has already used them");
+		}
 	}
 
 	private NotFoundException itemNotFound(Long itemId) {

@@ -58,10 +58,32 @@ cd backend
 
 - The split uses the running total of all calls. Splitting each call alone would let rounding push the largest investor over their commitment.
 - The first capital call closes the fund to new commitments. Late investors would need equalisation rules, which are out of scope.
-- Issuing a call locks the fund row; a payment locks that investor's item row. This prevents two requests using the same money twice.
+- Every money event locks the fund row, so events for one fund happen one at a time. (Phase 4 changed payments from an item lock to this one rule.)
 - Clients send an `idempotencyKey`. Same key and same details returns the first result; same key with different details gives 409.
 - Java checks that each journal entry balances. Database triggers block changing or deleting ledger rows.
 - Journal entries: a call debits CAPITAL_CALLS_RECEIVABLE and credits CONTRIBUTED_CAPITAL; a payment debits CASH and credits CAPITAL_CALLS_RECEIVABLE.
 - A payment above the outstanding amount is rejected.
 
-## Next: Phase 4, waterfall
+## Phase 4: Waterfall (done)
+
+- Distributions run through the four tiers per investor, with a step-by-step breakdown in the response
+- A preview API that calculates without saving
+- The required example from the plan passes, as a unit test and through the API
+- 67 tests in total; expected waterfall numbers were calculated separately in Python
+
+### Decisions
+
+- `InvestorWaterfall` is plain Java. It replays an investor's payments and earlier distributions in date order.
+- Preferred return grows by 1.08 ^ (days / 365), so part years compound too. Unpaid preferred return keeps growing.
+- "Paid-in capital" for sharing a distribution is everything paid in so far, not reduced by capital already returned.
+- Only the growth factor for a part year uses `double`. Money is always `BigDecimal`.
+- A distribution locks earlier history: payments dated on or before it cannot be added or reversed, and later distributions cannot be dated before it.
+- Each distribution posts two journal entries: proceeds received, then paid out.
+
+### Limitations
+
+- A distribution cannot be reversed. Use the preview first.
+- Buying investments is not recorded, so the CASH account still includes the contributed capital.
+- No GP clawback.
+
+## Next: Phase 5, bank reconciliation

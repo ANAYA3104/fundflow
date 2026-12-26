@@ -4,9 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 interface CapitalCallItemRepository extends JpaRepository<CapitalCallItem, Long> {
@@ -14,9 +12,8 @@ interface CapitalCallItemRepository extends JpaRepository<CapitalCallItem, Long>
 	record CalledAmount(Long commitmentId, BigDecimal amount) {
 	}
 
-	/** Reads the item and makes other transactions wait for it (SELECT ... FOR UPDATE). */
-	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	Optional<CapitalCallItem> findWithLockById(Long id);
+	@Query("SELECT i.capitalCall.fund.id FROM CapitalCallItem i WHERE i.id = :itemId")
+	Optional<Long> findFundId(Long itemId);
 
 	/** How much has been called so far from each investor in the fund. */
 	@Query("""

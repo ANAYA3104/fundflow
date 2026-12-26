@@ -2,11 +2,10 @@ package com.fundflow.capitalcall;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.IntStream;
 
 import com.fundflow.common.Money;
+import com.fundflow.common.ProRata;
 
 /**
  * Splits a capital call between investors. Plain Java with no database, so it is easy to test.
@@ -44,30 +43,16 @@ final class CapitalCallAllocator {
 
 		// Step 1: each investor's pro rata part of everything called so far, minus what they were already called
 		List<BigDecimal> shares = new ArrayList<>();
-		BigDecimal remainder = amount;
 		for (Position position : positions) {
 			BigDecimal target = Money.share(totalCalled, position.commitment(), totalCommitment);
-			BigDecimal share = limit(target.subtract(position.alreadyCalled()), position.unfunded());
-			shares.add(share);
-			remainder = remainder.subtract(share);
+			BigDecimal share = target.subtract(position.alreadyCalled());
+			shares.add(share.max(Money.ZERO).min(position.unfunded()));
 		}
 
-		// Step 2: give the rounding remainder to the largest investor. In the rare case that it would
-		// break that investor's limit, the rest goes to the next largest.
-		List<Integer> largestFirst = IntStream.range(0, positions.size()).boxed()
-				.sorted(Comparator.comparing((Integer i) -> positions.get(i).commitment()).reversed())
-				.toList();
-		for (int i : largestFirst) {
-			BigDecimal adjusted = limit(shares.get(i).add(remainder), positions.get(i).unfunded());
-			remainder = remainder.subtract(adjusted.subtract(shares.get(i)));
-			shares.set(i, adjusted);
-		}
-		return shares;
-	}
-
-	/** Keeps a share between 0 and the investor's unfunded commitment. */
-	private static BigDecimal limit(BigDecimal share, BigDecimal unfunded) {
-		return share.max(Money.ZERO).min(unfunded);
+		// Step 2: give the rounding remainder to the largest investor, but never more than is unfunded
+		return ProRata.addRemainder(amount, shares,
+				positions.stream().map(Position::commitment).toList(),
+				positions.stream().map(Position::unfunded).toList());
 	}
 
 }

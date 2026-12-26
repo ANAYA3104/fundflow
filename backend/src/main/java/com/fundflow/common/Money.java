@@ -16,6 +16,11 @@ public final class Money {
 		return amount.setScale(2, RoundingMode.UNNECESSARY);
 	}
 
+	/** For calculated amounts, which can have more than 2 decimals. */
+	public static BigDecimal round(BigDecimal amount) {
+		return amount.setScale(2, RoundingMode.HALF_EVEN);
+	}
+
 	/** Calculates amount x part / whole, rounded to 2 decimals. */
 	public static BigDecimal share(BigDecimal amount, BigDecimal part, BigDecimal whole) {
 		return amount.multiply(part).divide(whole, 2, RoundingMode.HALF_EVEN);
