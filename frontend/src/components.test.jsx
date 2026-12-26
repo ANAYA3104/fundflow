@@ -50,3 +50,11 @@ test('names every part of the commitment bar with its share', () => {
   expect(screen.getByLabelText('Maple: 75.00, 75%')).toBeTruthy();
   expect(screen.getByLabelText('Oak: 25.00, 25%')).toBeTruthy();
 });
+
+test('groups the smallest investors when there are too many for one bar', () => {
+  render(<SegmentedBar parts={Array.from({ length: 10 }, (_, i) => ({ name: `Investor ${i + 1}`, value: i + 1 }))} />);
+
+  expect(screen.getByLabelText('Investor 10: 10.00, 18%')).toBeTruthy();
+  expect(screen.getByLabelText('3 others: 6.00, 11%')).toBeTruthy(); // 1 + 2 + 3
+  expect(screen.queryByLabelText(/Investor 3:/)).toBeNull();
+});

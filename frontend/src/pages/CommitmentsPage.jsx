@@ -1,4 +1,5 @@
-import { useOutletContext } from 'react-router';
+import { useState } from 'react';
+import { Link, useOutletContext } from 'react-router';
 import { api } from '../api.js';
 import { SegmentedBar } from '../charts.jsx';
 import { Card, DialogButton, Empty, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
@@ -14,7 +15,9 @@ export default function CommitmentsPage() {
   const toast = useToast();
 
   const committed = new Set((commitments.data ?? []).map((commitment) => commitment.investorId));
-  const available = (investors.data ?? []).filter((investor) => !committed.has(investor.id));
+  const available = (investors.data ?? [])
+    .filter((investor) => !committed.has(investor.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   async function addCommitment(values) {
     await api.post(url, values);
@@ -26,12 +29,7 @@ export default function CommitmentsPage() {
     <DialogButton label="Add commitment" title="Add a commitment">
       {(close) => (
         <Form submitLabel="Save commitment" onSubmit={(values) => addCommitment(values).then(close)}>
-          <label className="field">
-            <span>Investor</span>
-            <select name="investorId" required>
-              {available.map((investor) => <option key={investor.id} value={investor.id}>{investor.name}</option>)}
-            </select>
-          </label>
+          <InvestorPicker investors={available} />
           <MoneyField label="Amount" name="amount" />
         </Form>
       )}
@@ -42,7 +40,7 @@ export default function CommitmentsPage() {
     <Card title="What each investor has promised" action={addButton}>
       {fund.closed && <p className="muted">This fund has called capital, so it is closed to new commitments.</p>}
       {!fund.closed && investors.data && available.length === 0 && (
-        <p className="muted">Every investor already has a commitment. Add more investors on the All funds page.</p>
+        <p className="muted">Every investor already has a commitment. Add more on the <Link to="/investors">Investors page</Link>.</p>
       )}
       <Loaded request={commitments}>
         {(list) => {
@@ -66,5 +64,32 @@ export default function CommitmentsPage() {
         }}
       </Loaded>
     </Card>
+  );
+}
+
+/** A searchable list. The chosen investor stays visible, whatever is typed. */
+export function InvestorPicker({ investors }) {
+  const [text, setText] = useState('');
+  const [chosen, setChosen] = useState(null);
+  const matches = (investor) => `${investor.name} ${investor.email}`.toLowerCase().includes(text.trim().toLowerCase());
+  const visible = investors.filter((investor) => investor.id === chosen || matches(investor));
+
+  return (
+    <fieldset className="picker">
+      <legend>Investor</legend>
+      <input type="search" aria-label="Find an investor" placeholder="Search by name or email" autoFocus
+        value={text} onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()} />
+      <div className="picker-list">
+        {visible.map((investor) => (
+          <label key={investor.id}>
+            <input type="radio" name="investorId" value={investor.id} required
+              checked={investor.id === chosen} onChange={() => setChosen(investor.id)} />
+            <span>{investor.name}<small>{investor.email}</small></span>
+          </label>
+        ))}
+        {!investors.some(matches) && <p>No investor matches “{text}”.</p>}
+      </div>
+    </fieldset>
   );
 }

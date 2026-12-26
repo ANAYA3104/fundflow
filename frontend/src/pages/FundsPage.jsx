@@ -1,19 +1,29 @@
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api } from '../api.js';
 import { Meter } from '../charts.jsx';
-import { Card, DialogButton, Empty, Field, Form, Loaded, Table } from '../components.jsx';
-import { formatCompact, formatPercent, sum, plural } from '../format.js';
+import { Card, DialogButton, Empty, Field, Form, Loaded } from '../components.jsx';
+import { formatCompact, formatPercent, plural } from '../format.js';
 import { useData } from '../hooks.js';
+import { Pager, SearchBox, SortableTable, useList } from '../list.jsx';
 import { useToast } from '../toast.jsx';
 
+const MAX_CARDS = 6; // more funds than this are easier to compare in a table
+
+const COLUMNS = [
+  ['name', 'Fund'],
+  ['vintageYear', 'Vintage', true],
+  ['committed', 'Committed', true],
+  ['called', 'Called', true],
+  ['investorCount', 'Investors', true],
+];
+
 export default function FundsPage() {
-  const funds = useData('/api/funds');
-  const investors = useData('/api/investors');
+  const funds = useData('/api/funds/summaries');
   const toast = useToast();
 
-  async function create(url, values, list) {
-    await api.post(url, values);
-    list.reload();
+  async function createFund(values) {
+    await api.post('/api/funds', values);
+    funds.reload();
     toast(`${values.name} was added`);
   }
 
@@ -23,60 +33,78 @@ export default function FundsPage() {
         <h1>Funds</h1>
         <DialogButton label="New fund" title="Create a fund" className="bright">
           {(close) => (
-            <Form submitLabel="Create fund" onSubmit={(values) => create('/api/funds', values, funds).then(close)}>
+            <Form submitLabel="Create fund" onSubmit={(values) => createFund(values).then(close)}>
               <Field label="Fund name" name="name" maxLength={200} autoFocus />
               <Field label="Vintage year" name="vintageYear" type="number" min="1950" max="2100" />
             </Form>
           )}
         </DialogButton>
       </div>
-
       <Loaded request={funds}>
-        {(list) => list.length === 0
+        {(rows) => rows.length === 0
           ? <Card><Empty>No funds yet. Create the first one with the New fund button.</Empty></Card>
-          : <div className="fund-grid">{list.map((fund) => <FundCard key={fund.id} fund={fund} />)}</div>}
+          : <FundList rows={rows} />}
       </Loaded>
+    </>
+  );
+}
 
-      <Card title="Investors" action={(
-        <DialogButton label="New investor" title="Add an investor">
-          {(close) => (
-            <Form submitLabel="Add investor" onSubmit={(values) => create('/api/investors', values, investors).then(close)}>
-              <Field label="Investor name" name="name" maxLength={200} autoFocus />
-              <Field label="Email" name="email" type="email" maxLength={254} />
-            </Form>
-          )}
-        </DialogButton>
-      )}>
-        <Loaded request={investors}>
-          {(list) => list.length === 0 ? <Empty>No investors yet.</Empty> : (
-            <Table columns={['Investor', 'Email']}>
-              {list.map((investor) => (
-                <tr key={investor.id}>
-                  <td>{investor.name}</td>
-                  <td>{investor.email}</td>
-                </tr>
-              ))}
-            </Table>
-          )}
-        </Loaded>
-      </Card>
+export function FundList({ rows }) {
+  const [params] = useSearchParams();
+  const view = params.get('view') ?? (rows.length > MAX_CARDS ? 'table' : 'cards');
+  const list = useList(rows, {
+    searchIn: ['name', 'vintageYear'], defaultSort: 'name',
+    pageSize: view === 'cards' ? 9 : 10, // cards are shown in rows of three
+  });
+
+  return (
+    <>
+      <div className="toolbar">
+        <SearchBox list={list} label="Search by name or year" />
+        <div className="switch" role="group" aria-label="View">
+          {['cards', 'table'].map((name) => (
+            <button key={name} type="button" aria-pressed={view === name} onClick={() => list.change({ view: name, page: null })}>
+              {name === 'cards' ? 'Cards' : 'Table'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {list.total === 0 && <Card><Empty>No fund matches “{list.query}”.</Empty></Card>}
+      {list.total > 0 && view === 'cards' && (
+        <>
+          <div className="fund-grid">{list.visible.map((fund) => <FundCard key={fund.id} fund={fund} />)}</div>
+          {list.pageCount > 1 && <Card><Pager list={list} /></Card>}
+        </>
+      )}
+      {list.total > 0 && view === 'table' && (
+        <Card>
+          <SortableTable list={list} columns={COLUMNS}>
+            {list.visible.map((fund) => (
+              <tr key={fund.id}>
+                <td><Link to={`/funds/${fund.id}`} className="row-link">{fund.name}</Link></td>
+                <td className="number">{fund.vintageYear}</td>
+                <td className="number">{formatCompact(fund.committed)}</td>
+                <td className="number">{formatCompact(fund.called)} <small>({formatPercent(fund.called, fund.committed)})</small></td>
+                <td className="number">{fund.investorCount}</td>
+              </tr>
+            ))}
+          </SortableTable>
+          <Pager list={list} />
+        </Card>
+      )}
     </>
   );
 }
 
 function FundCard({ fund }) {
-  const commitments = useData(`/api/funds/${fund.id}/commitments`);
-  const calls = useData(`/api/funds/${fund.id}/capital-calls`);
-  const committed = sum(commitments.data ?? [], 'amount');
-  const called = sum(calls.data ?? [], 'totalAmount');
-
   return (
     <Link to={`/funds/${fund.id}`} className="card fund-card">
       <small>Vintage {fund.vintageYear}</small>
       <h2>{fund.name}</h2>
-      <p><strong>{formatCompact(committed)}</strong> committed by {plural(commitments.data?.length ?? 0, 'investor')}</p>
-      <Meter value={called} max={committed} label="Called" />
-      <small>{formatPercent(called, committed)} called so far</small>
+      <p><strong>{formatCompact(fund.committed)}</strong> committed by {plural(fund.investorCount, 'investor')}</p>
+      <Meter value={fund.called} max={fund.committed} label="Called" />
+      <small>{formatPercent(fund.called, fund.committed)} called so far</small>
     </Link>
   );
 }

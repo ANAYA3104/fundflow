@@ -37,6 +37,11 @@ public class CapitalCallController {
 		return capitalCallService.listCalls(fundId).stream().map(CapitalCallResponse::from).toList();
 	}
 
+	@GetMapping("/funds/summaries")
+	public List<FundSummary> listFundSummaries() {
+		return capitalCallService.listFundSummaries();
+	}
+
 	@GetMapping("/capital-calls/{id}")
 	public CapitalCallResponse getCall(@PathVariable Long id) {
 		return CapitalCallResponse.from(capitalCallService.getCall(id));

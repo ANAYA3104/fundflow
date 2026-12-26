@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router';
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { api } from './api.js';
 import CapitalCallsPage from './pages/CapitalCallsPage.jsx';
 import CommitmentsPage from './pages/CommitmentsPage.jsx';
 import FundLayout from './pages/FundLayout.jsx';
 import FundsPage from './pages/FundsPage.jsx';
+import InvestorsPage from './pages/InvestorsPage.jsx';
 import LedgerPage from './pages/LedgerPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
@@ -33,6 +34,10 @@ export default function App() {
     <>
       <header className="topbar">
         <Link to="/funds" className="brand"><img src="/favicon.svg" alt="" />FundFlow</Link>
+        <nav className="tabs" aria-label="Main">
+          <NavLink to="/funds">Funds</NavLink>
+          <NavLink to="/investors">Investors</NavLink>
+        </nav>
         <span className="demo-note">Demo with made-up data</span>
         <span className="user">{user.username}</span>
         <button className="ghost" onClick={logout}>Log out</button>
@@ -40,6 +45,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/funds" element={<FundsPage />} />
+          <Route path="/investors" element={<InvestorsPage />} />
           <Route path="/funds/:fundId" element={<FundLayout />}>
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<OverviewPage />} />

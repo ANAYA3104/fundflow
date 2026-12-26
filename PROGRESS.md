@@ -161,4 +161,18 @@ npm test
 - nginx serves the website and forwards `/api`, so the browser sees one address, as in development.
 - The charts are plain HTML and CSS, with no chart library.
 
+## Improvement: many funds and investors (done)
+
+- Separate Funds and Investors pages, each with search, sorting and pages
+- Funds are cards for up to 6 funds and a table above that; a button switches between them
+- `GET /api/funds/summaries` returns all funds with totals in one query, instead of two requests per fund
+- A searchable investor list when adding a commitment
+- The commitment bar shows the seven largest investors and groups the rest
+- 95 backend tests and 13 frontend tests; checked in a real browser with 25 funds and 25 investors
+
+### Decisions
+
+- Search, sorting and pages run in the browser, because hundreds of rows are small. With many thousands, the database should do this.
+- The choices are kept in the page address, so the Back button returns to the same view.
+
 ## Next: Phase 8, optional deployment

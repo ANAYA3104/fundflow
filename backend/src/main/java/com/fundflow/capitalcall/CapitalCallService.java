@@ -90,6 +90,10 @@ public class CapitalCallService {
 		return calls.findByFundIdOrderById(fundId);
 	}
 
+	public List<FundSummary> listFundSummaries() {
+		return calls.findFundSummaries();
+	}
+
 	public CapitalCall getCall(Long id) {
 		return calls.findWithItemsById(id)
 				.orElseThrow(() -> new NotFoundException("Capital call " + id + " not found"));

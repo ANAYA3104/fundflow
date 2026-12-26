@@ -14,6 +14,7 @@ All funds, investors and amounts are made up.
 - **Bank reconciliation:** reads a CSV bank statement, records the payments it is sure about and asks a person about the rest
 - **Waterfall:** return of capital, 8% preferred return, GP catch-up, then an 80/20 split, with every step explained
 - **Ledger:** balanced journal entries that the database refuses to change or delete
+- **Long lists:** search, sorting and pages for funds and investors
 - **Safe repeats:** clicking twice or uploading the same file twice never pays twice
 
 ## Run it

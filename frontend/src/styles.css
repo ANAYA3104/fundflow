@@ -58,6 +58,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 24px 20px 72px; }
 .topbar .brand img { width: 30px; height: 30px; }
 .topbar .demo-note { color: #b9d8d3; font-size: 14px; }
 .topbar .user { margin-left: auto; }
+/* The main links in the header look like the fund tabs */
+.topbar .tabs { margin: 0; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .breadcrumb { margin: 0 0 6px; font-size: 14px; }
 .breadcrumb a { color: #b9d8d3; }
@@ -97,6 +99,34 @@ main { max-width: 1160px; margin: 0 auto; padding: 24px 20px 72px; }
 .timeline li::before { content: ''; position: absolute; left: 0; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
 .timeline li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 20px; bottom: -4px; width: 2px; background: var(--line); }
 .timeline small { display: block; }
+
+/* Long lists: search, view switch, sorting and pages */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
+.toolbar .search { flex: 1 1 240px; max-width: 420px; color: var(--ink); }
+.switch { display: flex; padding: 3px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 10px; }
+.switch button { min-height: 34px; padding: 2px 16px; border: 0; border-radius: 7px; background: transparent; }
+.switch button:hover:enabled { background: rgb(255 255 255 / 0.12); }
+.switch button[aria-pressed='true'] { background: var(--mint); color: var(--night); }
+.row-link { font-weight: 600; }
+button.sort { min-height: 0; padding: 2px 0; border: 0; background: none; color: inherit; font-weight: 600; white-space: nowrap; }
+button.sort:hover:enabled { background: none; color: var(--brand); }
+button.sort span { display: inline-block; width: 1.4em; font-size: 11px; text-align: right; }
+[aria-sort] button.sort { color: var(--ink); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.table-scroll + .pager { margin-top: 16px; }
+.pager span { margin-right: auto; color: var(--muted); font-weight: 600; }
+.pager button.secondary:hover:enabled { background: var(--tint); }
+.pager button:disabled { cursor: default; }
+
+.picker { flex: 1 0 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.picker legend { margin-bottom: 4px; padding: 0; font-size: 14px; font-weight: 600; }
+.picker-list { max-height: 232px; margin-top: 8px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.picker-list label { display: flex; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; }
+.picker-list label:hover { background: var(--tint); }
+.picker-list label:has(:checked) { background: #d5ebe3; font-weight: 600; }
+.picker-list input { flex: none; width: 18px; height: 18px; accent-color: var(--brand); }
+.picker-list small { display: block; }
+.picker-list p { margin: 0; padding: 12px; color: var(--muted); }
 
 /* Charts */
 .chart { margin: 0 0 16px; }
@@ -222,7 +252,9 @@ dialog .field { max-width: none; }
 @keyframes flow { to { stroke-dashoffset: -46; } }
 
 @media (max-width: 700px) {
+  .topbar { flex-wrap: wrap; }
   .topbar .demo-note { display: none; }
+  .topbar .tabs { order: 1; width: 100%; }
   .card { padding: 18px; }
   .cascade li { grid-template-columns: 1fr auto; gap: 6px 12px; }
   .cascade-track { grid-row: 2; grid-column: 1 / -1; }
