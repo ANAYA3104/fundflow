@@ -150,7 +150,7 @@ npm test
 
 - `docker compose up --build` starts the database, backend and website with sample data at http://localhost:3000
 - New look: dark gradient background, an overview page per fund, a live waterfall with a slider, drag-and-drop upload, filters, dialogs and short confirmation messages
-- `README.md`, `DEMO.md`, `INTERVIEW.md` and `docs/LOAD_TEST.md`
+- `README.md`, `DEMO.md` and `docs/LOAD_TEST.md`
 - 94 backend tests and 7 frontend tests; a new CI job starts the full app and logs in with `scripts/smoke-test.sh`
 - Every step of `DEMO.md` was clicked through once in a real browser (Edge), and the pages were checked at phone width
 

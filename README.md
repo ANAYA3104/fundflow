@@ -179,4 +179,4 @@ This is a learning project, not a product.
 - Bank money waiting for review is not in the ledger yet
 - No GP clawback (the GP paying back profit if later results are bad)
 
-More detail on each decision: [INTERVIEW.md](INTERVIEW.md) and [PROGRESS.md](PROGRESS.md).
+More detail on each decision: [PROGRESS.md](PROGRESS.md).
