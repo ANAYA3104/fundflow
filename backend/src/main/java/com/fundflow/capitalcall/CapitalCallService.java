@@ -94,6 +94,16 @@ public class CapitalCallService {
 				.orElseThrow(() -> new NotFoundException("Capital call " + id + " not found"));
 	}
 
+	public CapitalCallItem getItem(Long fundId, Long itemId) {
+		return items.findInFund(fundId, itemId).orElseThrow(
+				() -> new NotFoundException("Capital call item " + itemId + " not found in fund " + fundId));
+	}
+
+	/** Finds what an investor owes by the payment reference on their bank transfer. */
+	public Optional<CapitalCallItem> findItemByReference(Long fundId, String reference) {
+		return items.findInFundByReference(fundId, reference);
+	}
+
 	private List<Position> positions(Long fundId, List<Commitment> fundCommitments) {
 		Map<Long, BigDecimal> called = items.findCalledAmounts(fundId).stream()
 				.collect(Collectors.toMap(CalledAmount::commitmentId, CalledAmount::amount));

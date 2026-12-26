@@ -86,4 +86,28 @@ cd backend
 - Buying investments is not recorded, so the CASH account still includes the contributed capital.
 - No GP clawback.
 
-## Next: Phase 5, bank reconciliation
+## Phase 5: Bank reconciliation (done)
+
+- Upload a bank statement CSV per fund; every row gets MATCHED, SHORT, EXCESS, UNKNOWN or DUPLICATE
+- MATCHED and SHORT record a payment and post to the ledger automatically
+- EXCESS and UNKNOWN wait in a review list, where a person applies the money to an investor or dismisses it
+- `sample-data/bank-statement.csv` shows all five results and is used by the tests
+- 89 tests in total, including the same file uploaded three times at the same moment
+
+### Decisions
+
+- Each fund has its own bank account, so a statement belongs to one fund and another fund's references are UNKNOWN.
+- MATCHED means exactly the outstanding amount, so a second transfer that completes a SHORT payment is MATCHED.
+- One invalid row rejects the whole file, so a file is never half imported.
+- A database rule allows each bank transaction id once per fund. Repeats are stored as DUPLICATE and post nothing.
+- `result` (what the app found) and `status` (what was done: POSTED, NEEDS_REVIEW, DISMISSED) are separate.
+- A payment dated on or before the last distribution needs review, even if the amount matches, because that history is locked.
+
+### Limitations
+
+- Money waiting for review is not in the ledger yet. A real system would use a suspense account.
+- Only incoming transfers are supported.
+- One bank transaction can be applied to one investor share, not split over several.
+- If a payment that came from a statement is reversed, its bank transaction stays POSTED.
+
+## Next: Phase 6, UI

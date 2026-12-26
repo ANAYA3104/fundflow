@@ -1,8 +1,10 @@
 package com.fundflow;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -40,12 +42,19 @@ public class ApiClient {
 		return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
+	public ResultActions uploadCsv(String url, String csv) throws Exception {
+		return mockMvc.perform(multipart(url).file("file", csv.getBytes(StandardCharsets.UTF_8)));
+	}
+
 	/** Sends all requests at the same moment and returns their HTTP status codes. */
 	public List<Integer> postTogether(String url, List<String> bodies) throws Exception {
-		List<Callable<Integer>> requests = bodies.stream()
+		return runTogether(bodies.stream()
 				.<Callable<Integer>>map(body -> () -> postJson(url, body).andReturn().getResponse().getStatus())
-				.toList();
-		try (var threads = Executors.newFixedThreadPool(bodies.size())) {
+				.toList());
+	}
+
+	public List<Integer> runTogether(List<Callable<Integer>> requests) throws Exception {
+		try (var threads = Executors.newFixedThreadPool(requests.size())) {
 			return threads.invokeAll(requests).stream().map(Future::resultNow).toList();
 		}
 	}
