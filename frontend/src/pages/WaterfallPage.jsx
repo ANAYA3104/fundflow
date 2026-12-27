@@ -17,17 +17,19 @@ export default function WaterfallPage() {
 
   return (
     <>
-      <Loaded request={calls}>
+      {!fund.endedOn && <Loaded request={calls}>
         {(list) => {
           const paidIn = sum(list, 'paidAmount');
           return paidIn > 0
             ? <Simulator url={url} paidIn={paidIn} saved={distributions.data ?? []} onSaved={distributions.reload} />
             : <Card title="Waterfall"><Empty>No capital has been paid in yet, so there is nothing to distribute.</Empty></Card>;
         }}
-      </Loaded>
+      </Loaded>}
 
       <Loaded request={distributions}>
-        {(list) => list.toReversed().map((distribution) => (
+        {(list) => fund.endedOn && list.length === 0
+          ? <Card title="Waterfall"><Empty>This fund was closed without a distribution.</Empty></Card>
+          : list.toReversed().map((distribution) => (
           <Card key={distribution.id}
             title={`Distribution ${distribution.id}: ${formatMoney(distribution.totalAmount)} on ${formatDate(distribution.distributionDate)}`}>
             <Distribution distribution={distribution} />

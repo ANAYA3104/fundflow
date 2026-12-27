@@ -61,6 +61,7 @@ npm test
 - All amounts are in a single currency, so there is no currency field.
 - There are no edit APIs; the plan does not ask for them.
 - A fund can be deleted until its first capital call or bank statement, and an investor while they have no commitment. After that the records must be kept, because the ledger is never deleted.
+- A fund that has called capital is closed instead of deleted. It can be closed when every call is paid and no bank transfer is waiting. Every change starts by locking the fund, and that is where a closed fund is refused.
 - No login yet: the APIs are open. The demo login is planned with the UI in Phase 6.
 
 ## Phase 3: Capital calls and ledger (done)

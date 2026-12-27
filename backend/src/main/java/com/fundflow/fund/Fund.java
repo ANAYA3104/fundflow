@@ -23,6 +23,8 @@ public class Fund {
 
 	private LocalDate lastDistributionDate;
 
+	private LocalDate endedOn;
+
 	protected Fund() {
 		// Required by JPA
 	}
@@ -51,6 +53,15 @@ public class Fund {
 	/** Called by the first capital call. Later investors would need extra equalisation rules. */
 	public void closeToNewCommitments() {
 		this.closed = true;
+	}
+
+	/** The day the fund finished its life, or null while it is active. */
+	public LocalDate getEndedOn() {
+		return endedOn;
+	}
+
+	public void end(LocalDate date) {
+		this.endedOn = date;
 	}
 
 	public LocalDate getLastDistributionDate() {

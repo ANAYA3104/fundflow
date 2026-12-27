@@ -174,7 +174,8 @@ This is a learning project, not a product.
 - One demo login, with no roles or approval steps
 - One currency: Indian rupees
 - No edit for funds, investors and commitments
-- A fund can be deleted only before its first capital call, and an investor only without commitments, because the ledger must be kept
+- A fund can be deleted only before its first capital call, and an investor only without commitments, because the ledger must be kept. A fund that has called capital is closed instead: it becomes read-only and keeps its records
+- A closed fund cannot be opened again
 - The first capital call closes a fund, so later investors cannot join
 - A saved distribution cannot be reversed; use the preview first
 - Buying investments is not recorded, so the cash account still includes called capital

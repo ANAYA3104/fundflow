@@ -29,10 +29,10 @@ export default function CapitalCallsPage() {
 
   return (
     <>
-      <KeyFigure band label="Can still be called" value={unfunded}>
+      <KeyFigure band label={fund.endedOn ? 'Never called' : 'Can still be called'} value={unfunded}>
         <Ring value={called} max={committed} label="Called" />
-        <p>of the promises called. {loaded && callStatus(committed, unfunded)}</p>
-        {loaded && unfunded > 0 && (
+        <p>of the promises called. {loaded && callStatus(fund, committed, unfunded)}</p>
+        {loaded && unfunded > 0 && !fund.endedOn && (
           <DialogButton label="Issue a call" title="Issue a capital call" className="bright">
             {(close) => (
               <Form submitLabel="Issue call" onSubmit={(values) => issueCall(values).then(close)}>
@@ -48,19 +48,20 @@ export default function CapitalCallsPage() {
       <Loaded request={calls}>
         {(list) => list.length === 0
           ? <Card><Empty>No capital calls yet.</Empty></Card>
-          : list.toReversed().map((call) => <CapitalCall key={call.id} call={call} onChange={calls.reload} />)}
+          : list.toReversed().map((call) => <CapitalCall key={call.id} call={call} readOnly={Boolean(fund.endedOn)} onChange={calls.reload} />)}
       </Loaded>
     </>
   );
 }
 
-function callStatus(committed, unfunded) {
+function callStatus(fund, committed, unfunded) {
+  if (fund.endedOn) return 'This fund is closed, so no more calls can be issued.';
   if (committed === 0) return 'Add commitments before issuing a call.';
   if (unfunded <= 0) return 'This fund is fully called, so no more calls can be issued.';
   return 'Each call is split between investors by their commitments.';
 }
 
-function CapitalCall({ call, onChange }) {
+function CapitalCall({ call, readOnly, onChange }) {
   const [openItem, setOpenItem] = useState(null);
 
   return (
@@ -87,7 +88,7 @@ function CapitalCall({ call, onChange }) {
               </td>
             </tr>
             {openItem === item.id && (
-              <tr className="details"><td colSpan={6}><Payments item={item} onChange={onChange} /></td></tr>
+              <tr className="details"><td colSpan={6}><Payments item={item} readOnly={readOnly} onChange={onChange} /></td></tr>
             )}
           </Fragment>
         ))}
@@ -96,7 +97,7 @@ function CapitalCall({ call, onChange }) {
   );
 }
 
-function Payments({ item, onChange }) {
+function Payments({ item, readOnly, onChange }) {
   const url = `/api/capital-call-items/${item.id}/payments`;
   const payments = useData(url);
   const key = useIdempotencyKey();
@@ -130,7 +131,8 @@ function Payments({ item, onChange }) {
                   <td>{formatDate(payment.paymentDate)}</td>
                   <MoneyCell amount={payment.amount} />
                   <td>
-                    {payment.reversedOn ? `Reversed on ${formatDate(payment.reversedOn)}` : (
+                    {payment.reversedOn && `Reversed on ${formatDate(payment.reversedOn)}`}
+                    {!payment.reversedOn && !readOnly && (
                       <DialogButton label="Reverse" title={`Reverse the payment of ${formatMoney(payment.amount)}`} className="link">
                         {(close) => (
                           <>
@@ -148,7 +150,7 @@ function Payments({ item, onChange }) {
               ))}
             </Table>
           )}
-          {item.status !== 'PAID' && (
+          {item.status !== 'PAID' && !readOnly && (
             <Form submitLabel="Record payment" onSubmit={recordPayment}>
               <Field label="Payment date" name="paymentDate" type="date" />
               <MoneyField label={`Amount (${formatMoney(item.amount - item.paidAmount)} outstanding)`} name="amount" />

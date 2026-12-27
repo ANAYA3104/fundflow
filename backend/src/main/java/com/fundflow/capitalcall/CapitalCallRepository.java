@@ -24,7 +24,7 @@ interface CapitalCallRepository extends JpaRepository<CapitalCall, Long> {
 			SELECT new com.fundflow.capitalcall.FundSummary(f.id, f.name, f.vintageYear,
 			    (SELECT COUNT(c) FROM Commitment c WHERE c.fund = f),
 			    (SELECT COALESCE(SUM(c.amount), 0BD) FROM Commitment c WHERE c.fund = f),
-			    (SELECT COALESCE(SUM(k.totalAmount), 0BD) FROM CapitalCall k WHERE k.fund = f))
+			    (SELECT COALESCE(SUM(k.totalAmount), 0BD) FROM CapitalCall k WHERE k.fund = f), f.endedOn)
 			FROM Fund f
 			ORDER BY f.id""")
 	List<FundSummary> findFundSummaries();

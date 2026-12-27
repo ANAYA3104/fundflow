@@ -41,7 +41,7 @@ export default function CommitmentsPage() {
       <KeyFigure band label="Promised in total" value={sum(commitments.data ?? [], 'amount')}
         note={plural(commitments.data?.length ?? 0, 'investor')}>
         {fund.closed
-          ? <p>This fund has called capital, so it is closed to new commitments.</p>
+          ? <p>This fund has called capital, so no new investors can join.</p>
           : <p>A commitment is a promise. No money moves until the first capital call.</p>}
         {!fund.closed && investors.data && available.length === 0 && (
           <p>Every investor already has a commitment. Add more on the <Link to="/investors">Investors page</Link>.</p>

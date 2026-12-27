@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
-import { Badge, Card, DialogButton, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
+import { Badge, Card, DialogButton, Empty, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
 import { formatDate, formatLabel, formatMoney } from '../format.js';
 import { useData } from '../hooks.js';
 import { Icon } from '../icons.jsx';
@@ -37,7 +37,7 @@ export default function ReconciliationPage() {
     <>
       <ErrorMessage error={review.error} />
       {/* The decision box appears only while a transfer is waiting. Until then the upload uses the full width. */}
-      <div className={waiting.length > 0 ? 'pair' : 'pair single'}>
+      {!fund.endedOn && <div className={waiting.length > 0 ? 'pair' : 'pair single'}>
         <section className="panel">
           <div>
             <h2>Upload a bank statement</h2>
@@ -54,10 +54,11 @@ export default function ReconciliationPage() {
             ))}
           </Card>
         )}
-      </div>
+      </div>}
 
       <Loaded request={statements}>
-        {(list) => list.length === 0 ? <ResultGuide /> : list.toReversed().map((statement) => <Statement key={statement.id} statement={statement} />)}
+        {(list) => list.length === 0 && fund.endedOn ? <Card title="Bank statements"><Empty>No bank statement was uploaded before this fund was closed.</Empty></Card>
+          : list.length === 0 ? <ResultGuide /> : list.toReversed().map((statement) => <Statement key={statement.id} statement={statement} />)}
       </Loaded>
     </>
   );

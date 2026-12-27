@@ -20,7 +20,7 @@ export default function OverviewPage() {
   const outstanding = called - paid;
 
   // What the user should look at next, with a link to the right tab
-  const tasks = [
+  const tasks = fund.endedOn ? [] : [
     committed === 0 && ['commitments', 'Add the first commitment'],
     committed > 0 && called === 0 && ['capital-calls', 'Issue the first capital call'],
     outstanding > 0 && ['reconciliation', `Collect ${formatMoney(outstanding)} from investors. Upload a bank statement.`],
@@ -46,13 +46,13 @@ export default function OverviewPage() {
         </Card>
         <div className="stack">
           <Card title="What to do next">
-            {tasks.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : (
+            {tasks.length === 0 ? <Empty>{fund.endedOn ? 'This fund is closed. Its history stays here to read.' : 'Nothing is waiting for you.'}</Empty> : (
               <ul className="tasks">
                 {tasks.map(([tab, text]) => <li key={text}><Link to={`../${tab}`}>{text}</Link></li>)}
               </ul>
             )}
           </Card>
-          <KeyFigure label="Can still be called" value={committed - called}
+          <KeyFigure label={fund.endedOn ? 'Never called' : 'Can still be called'} value={committed - called}
             note={outstanding > 0 ? `Investors still owe ${formatMoney(outstanding)} on earlier calls` : 'No payments are outstanding'}>
             <Ring value={called} max={committed} label="Called" />
             <p className="centered">of the promises called</p>

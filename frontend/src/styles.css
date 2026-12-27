@@ -168,7 +168,7 @@ main > .key-band { display: flex; flex-wrap: wrap; align-items: center; gap: 12p
 .switch { display: flex; padding: 3px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 10px; }
 .switch button { min-height: 34px; padding: 2px 16px; border: 0; border-radius: 7px; background: transparent; }
 .switch button:hover:enabled { background: rgb(255 255 255 / 0.12); }
-.switch button[aria-pressed='true'] { background: var(--marigold); color: var(--night); }
+.switch button[aria-pressed='true'], .switch button[aria-pressed='true']:hover:enabled { background: var(--marigold); color: var(--night); }
 .row-link { font-weight: 600; }
 button.sort { min-height: 0; padding: 2px 0; border: 0; background: none; color: inherit; font-weight: 600; white-space: nowrap; }
 button.sort:hover:enabled { background: none; color: var(--brand); }
@@ -321,6 +321,10 @@ button.close:hover:enabled { background: var(--tint); }
 dialog { width: min(560px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 24px 80px rgb(0 0 0 / 0.5); animation: rise 0.2s ease-out; }
 dialog::backdrop { background: rgb(10 12 36 / 0.7); }
 dialog .field { max-width: none; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 18px; }
+.facts div { padding: 12px 16px; border-radius: 10px; background: var(--tint); }
+.facts dt { color: var(--muted); font-size: 15px; }
+.facts dd { margin: 0; font-weight: 700; }
 dialog .card-head { flex-wrap: nowrap; align-items: start; }
 /* A pop-up can be opened from a dark box, but it is always light */
 .panel dialog p, .page-head dialog p { color: var(--ink); }

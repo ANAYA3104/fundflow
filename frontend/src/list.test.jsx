@@ -65,3 +65,17 @@ test('the chosen investor stays visible while searching for another', () => {
   expect(screen.getAllByRole('radio').map((radio) => radio.value)).toEqual(['1', '2']);
   expect(screen.getByRole('radio', { name: /Maple/ }).checked).toBe(true);
 });
+
+test('closed funds have their own list', () => {
+  const rows = [
+    { id: 1, name: 'Active Fund', vintageYear: 2025, committed: 100, called: 50, investorCount: 1, endedOn: null },
+    { id: 2, name: 'Finished Fund', vintageYear: 2015, committed: 100, called: 100, investorCount: 1, endedOn: '2026-06-30' },
+  ];
+  show(rows);
+  expect(screen.getByText('Active Fund')).toBeTruthy();
+  expect(screen.queryByText('Finished Fund')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Closed (1)' }));
+  expect(screen.queryByText('Active Fund')).toBeNull();
+  expect(screen.getByText('30 Jun 2026')).toBeTruthy();
+});

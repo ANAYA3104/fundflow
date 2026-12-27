@@ -44,10 +44,17 @@ public class FundService {
 		return funds.findById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
 	}
 
-	/** Locks the fund until the transaction ends, so changes to one fund happen one at a time. */
+	/**
+	 * Locks the fund until the transaction ends, so changes to one fund happen one at a time.
+	 * Every change starts here, so this is also where a fund that has ended becomes read-only.
+	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Fund lockFund(Long id) {
-		return funds.findWithLockById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
+		Fund fund = funds.findWithLockById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
+		if (fund.getEndedOn() != null) {
+			throw new ConflictException(fund.getName() + " was closed on " + fund.getEndedOn() + " and can only be read");
+		}
+		return fund;
 	}
 
 	/** Deletes a fund and its commitments, but only while it has no money history. The ledger must be kept. */
