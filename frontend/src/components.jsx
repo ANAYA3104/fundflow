@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatCompact, formatLabel, formatMoney } from './format.js';
+import { Meter } from './charts.jsx';
+import { formatCompact, formatInWords, formatLabel, formatMoney } from './format.js';
 
 const BADGE_COLOURS = {
   PAID: 'good', POSTED: 'good', MATCHED: 'good',
@@ -16,21 +17,36 @@ export function MoneyCell({ amount }) {
   return <td className="number">{formatMoney(amount)}</td>;
 }
 
-export function Card({ title, action, children }) {
+export function Card({ title, action, className = '', children }) {
   return (
-    <section className="card">
+    <section className={`card ${className}`}>
       {(title || action) && <div className="card-head"><h2>{title}</h2>{action}</div>}
       {children}
     </section>
   );
 }
 
-/** A headline number. Hover shows the exact amount. */
-export function Stat({ label, value, note }) {
+/** A dark box with the most important number of a page, or a band across the whole page. Hover shows the exact amount. */
+export function KeyFigure({ label, value, note, band = false, children }) {
+  return (
+    <section className={`panel ${band ? 'key-band' : ''}`}>
+      <div>
+        <span>{label}</span>
+        <strong className="key-figure" title={formatMoney(value)}>{formatCompact(value)}</strong>
+        {note && <small>{note}</small>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A headline number with an optional progress bar towards max. Hover shows the exact amount. */
+export function Stat({ label, value, note, max }) {
   return (
     <div className="stat">
       <span>{label}</span>
       <strong title={formatMoney(value)}>{formatCompact(value)}</strong>
+      {max !== undefined && <Meter value={value} max={max} label={label} />}
       <small>{note}</small>
     </div>
   );
@@ -84,17 +100,29 @@ export function Table({ columns, children }) {
   );
 }
 
-export function Field({ label, ...input }) {
+export function Field({ label, hint, ...input }) {
   return (
-    <label className="field">
-      <span>{label}</span>
-      <input required {...input} />
-    </label>
+    <div className="field">
+      <label>
+        <span>{label}</span>
+        <input required {...input} />
+      </label>
+      {hint && <small>{hint}</small>}
+    </div>
   );
 }
 
-export function MoneyField(props) {
-  return <Field type="number" min="0.01" step="0.01" {...props} />;
+/** Shows the typed amount in lakh or crore below the field, because zeros are easy to miscount. */
+export function MoneyField({ onChange, ...props }) {
+  const [typed, setTyped] = useState(props.defaultValue ?? '');
+  const amount = Number(props.value ?? typed);
+  return (
+    <Field type="number" min="0.01" step="0.01" hint={amount > 0 ? formatInWords(amount) : 'In rupees'} {...props}
+      onChange={(event) => {
+        setTyped(event.target.value);
+        onChange?.(event);
+      }} />
+  );
 }
 
 /** Collects the values of its fields, blocks double clicks, and shows errors from the backend. */

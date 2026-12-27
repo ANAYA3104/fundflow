@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useParams } from 'react-router';
 import { Loaded } from '../components.jsx';
 import { useData } from '../hooks.js';
+import { Icon } from '../icons.jsx';
 
 const TABS = [
   ['overview', 'Overview'],
@@ -22,8 +23,11 @@ export default function FundLayout() {
         <>
           <p className="breadcrumb"><Link to="/funds">All funds</Link></p>
           <h1>{data.name}</h1>
-          <nav className="tabs" aria-label="Fund sections">
-            {TABS.map(([path, label]) => <NavLink key={path} to={path}>{label}</NavLink>)}
+          <p className="fund-facts">
+            Vintage {data.vintageYear}. {data.closed ? 'Closed to new investors.' : 'Open for new investors.'}
+          </p>
+          <nav className="tabs sections" aria-label="Fund sections">
+            {TABS.map(([path, label]) => <NavLink key={path} to={path}><Icon name={path} />{label}</NavLink>)}
           </nav>
           <Outlet context={{ fund: data, reloadFund: fund.reload }} />
         </>

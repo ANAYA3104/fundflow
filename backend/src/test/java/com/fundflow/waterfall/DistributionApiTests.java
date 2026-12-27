@@ -49,7 +49,7 @@ class DistributionApiTests {
 				.andExpect(jsonPath("$.investors[0].steps.length()").value(4))
 				.andExpect(jsonPath("$.investors[0].steps[0].remaining").value(50_000_000.00))
 				.andExpect(jsonPath("$.investors[0].steps[1].explanation")
-						.value("The investor is owed 16,640,000.00 of 8% yearly preferred return"))
+						.value("The investor is owed ₹1,66,40,000.00 of 8% yearly preferred return"))
 				.andExpect(jsonPath("$.investors[0].steps[2].toGp").value(4_160_000.00))
 				.andExpect(jsonPath("$.investors[0].steps[3].remaining").value(0.00));
 
@@ -116,7 +116,7 @@ class DistributionApiTests {
 
 		api.postJson(DISTRIBUTIONS + "/preview", preview("2027-01-01", "50")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.investors[0].steps[0].explanation")
-						.value("The investor is owed 100.00 of contributed capital"));
+						.value("The investor is owed ₹100.00 of contributed capital"));
 	}
 
 	@Test

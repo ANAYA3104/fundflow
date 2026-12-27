@@ -1,5 +1,14 @@
 import { api, ApiError } from '../api.js';
 import { Field, Form } from '../components.jsx';
+import { FundFlow } from '../flow.jsx';
+import { Icon } from '../icons.jsx';
+
+const STEPS = [
+  ['commitments', 'Promise', 'Investors commit an amount in crores'],
+  ['capital-calls', 'Call', 'The fund asks for the money in parts'],
+  ['reconciliation', 'Match', 'Bank transfers are checked against each call'],
+  ['waterfall', 'Share', 'Profit is paid out in the agreed order'],
+];
 
 export default function LoginPage({ onLogin }) {
   async function login({ username, password }) {
@@ -13,33 +22,25 @@ export default function LoginPage({ onLogin }) {
 
   return (
     <main className="login">
-      <div>
-        <h1>Follow every dollar, from promise to payout.</h1>
-        <p>A private equity fund administration demo: capital calls, bank reconciliation, a double-entry ledger and a profit waterfall.</p>
-        <MoneyFlow />
+      <FundFlow intro />
+      <div className="login-story">
+        <p className="brand"><img src="/favicon.svg" alt="" />FundFlow</p>
+        <h1>Every rupee, from promise to payout.</h1>
+        <p>The books of an Indian private equity fund (AIF) in one place: capital calls, bank matching, a double-entry ledger and the profit waterfall.</p>
       </div>
       <section className="card">
         <h2>Log in to FundFlow</h2>
+        <p className="muted">A demo with made-up funds and investors.</p>
         <Form submitLabel="Log in" onSubmit={login} keepValues>
           <Field label="Username" name="username" autoComplete="username" autoFocus />
           <Field label="Password" name="password" type="password" autoComplete="current-password" />
         </Form>
       </section>
+      <ol className="login-steps">
+        {STEPS.map(([icon, name, text]) => (
+          <li key={name}><Icon name={icon} /><div><strong>{name}</strong><span>{text}</span></div></li>
+        ))}
+      </ol>
     </main>
-  );
-}
-
-/** Decoration: money flows from investors into the fund, and out through the four tiers. */
-function MoneyFlow() {
-  const paths = [
-    'M0 20 C110 20 110 100 210 100', 'M0 100 H210', 'M0 180 C110 180 110 100 210 100',
-    'M230 100 C330 100 330 14 440 14', 'M230 100 C330 100 330 71 440 71',
-    'M230 100 C330 100 330 129 440 129', 'M230 100 C330 100 330 186 440 186',
-  ];
-  return (
-    <svg className="money-flow" viewBox="0 0 440 200" aria-hidden="true">
-      {paths.map((d) => <g key={d}><path d={d} /><path d={d} className="moving" /></g>)}
-      <circle cx="220" cy="100" r="22" />
-    </svg>
   );
 }

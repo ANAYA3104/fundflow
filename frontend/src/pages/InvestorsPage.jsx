@@ -17,7 +17,10 @@ export default function InvestorsPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Investors</h1>
+        <div>
+          <h1>Investors</h1>
+          <p>Pension trusts, insurers and family offices that promise money to your funds.</p>
+        </div>
         <DialogButton label="New investor" title="Add an investor" className="bright">
           {(close) => (
             <Form submitLabel="Add investor" onSubmit={(values) => addInvestor(values).then(close)}>
@@ -36,6 +39,9 @@ export default function InvestorsPage() {
   );
 }
 
+/** Sahyadri Pension Trust becomes SP. */
+const initials = (name) => name.split(/\s+/).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('');
+
 function InvestorList({ rows }) {
   const list = useList(rows, { searchIn: ['name', 'email'], defaultSort: 'name' });
 
@@ -47,7 +53,7 @@ function InvestorList({ rows }) {
           <SortableTable list={list} columns={[['name', 'Investor'], ['email', 'Email']]}>
             {list.visible.map((investor) => (
               <tr key={investor.id}>
-                <td>{investor.name}</td>
+                <td><span className="person"><i aria-hidden="true">{initials(investor.name)}</i>{investor.name}</span></td>
                 <td>{investor.email}</td>
               </tr>
             ))}

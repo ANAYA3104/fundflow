@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
 import { Badge, Card, DialogButton, Empty, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
-import { formatLabel, formatMoney } from '../format.js';
+import { formatDate, formatLabel, formatMoney } from '../format.js';
 import { useData } from '../hooks.js';
+import { Icon } from '../icons.jsx';
 import { useToast } from '../toast.jsx';
 
 export default function ReconciliationPage() {
@@ -32,20 +33,41 @@ export default function ReconciliationPage() {
 
   return (
     <>
-      <Card title="Upload a bank statement"><DropZone onFile={upload} /></Card>
+      <div className="pair">
+        <section className="panel">
+          <h2>Upload a bank statement</h2>
+          <DropZone onFile={upload} />
+          <p>The app records what it is sure about, and asks you about the rest. Uploading a file twice never pays twice.</p>
+        </section>
 
-      <Card title="Needs your decision">
-        <Loaded request={review}>
-          {(list) => list.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : list.map((transaction) => (
-            <ReviewItem key={transaction.id} transaction={transaction} openItems={openItems} onResolved={refresh} />
-          ))}
-        </Loaded>
-      </Card>
+        <Card title="Needs your decision">
+          <Loaded request={review}>
+            {(list) => list.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : list.map((transaction) => (
+              <ReviewItem key={transaction.id} transaction={transaction} openItems={openItems} onResolved={refresh} />
+            ))}
+          </Loaded>
+        </Card>
+      </div>
 
       <Loaded request={statements}>
-        {(list) => list.toReversed().map((statement) => <Statement key={statement.id} statement={statement} />)}
+        {(list) => list.length === 0 ? <ResultGuide /> : list.toReversed().map((statement) => <Statement key={statement.id} statement={statement} />)}
       </Loaded>
     </>
+  );
+}
+
+/** Shown until the first upload, so the page explains itself. */
+function ResultGuide() {
+  return (
+    <Card title="What happens to each bank transfer">
+      <Table columns={['Result', 'Meaning', 'What the app does']}>
+        <tr><td><Badge code="MATCHED" /></td><td>The investor paid exactly what is owed</td><td>Records the payment</td></tr>
+        <tr><td><Badge code="SHORT" /></td><td>The investor paid less</td><td>Records it and keeps the rest open</td></tr>
+        <tr><td><Badge code="EXCESS" /></td><td>The investor paid more</td><td>Asks you how much to record</td></tr>
+        <tr><td><Badge code="UNKNOWN" /></td><td>The reference belongs to no capital call</td><td>Asks you who it belongs to</td></tr>
+        <tr><td><Badge code="DUPLICATE" /></td><td>The same bank ID came before</td><td>Ignores it</td></tr>
+      </Table>
+    </Card>
   );
 }
 
@@ -76,8 +98,9 @@ function DropZone({ onFile }) {
         onDrop={(event) => { event.preventDefault(); setOver(false); handle(event.dataTransfer.files[0]); }}>
         <input type="file" aria-label="CSV file" accept=".csv,text/csv" disabled={busy}
           onChange={(event) => { handle(event.target.files[0]); event.target.value = ''; }} />
+        <Icon name="upload" />
         <strong>{busy ? 'Matching payments…' : 'Drop a CSV file here, or click to choose one'}</strong>
-        <small>Columns: bank_txn_id, date, amount, reference, payer_name. Uploading a file twice never pays twice.</small>
+        <small>Columns: bank_txn_id, date, amount, reference, payer_name</small>
       </label>
       <ErrorMessage error={error} />
     </>
@@ -104,9 +127,9 @@ function Statement({ statement }) {
         {visible.map((transaction) => (
           <tr key={transaction.id}>
             <td className="nowrap">{transaction.bankTxnId}</td>
-            <td className="nowrap">{transaction.date}</td>
+            <td className="nowrap">{formatDate(transaction.date)}</td>
             <td>{transaction.payerName}</td>
-            <td>{transaction.reference}</td>
+            <td className="nowrap">{transaction.reference}</td>
             <MoneyCell amount={transaction.amount} />
             <td><Badge code={transaction.result} /></td>
             <td>{formatLabel(transaction.status)}</td>
@@ -131,7 +154,7 @@ function ReviewItem({ transaction, openItems, onResolved }) {
     <article className="review">
       <div>
         <h3><Badge code={transaction.result} /> {formatMoney(transaction.amount)} from {transaction.payerName}</h3>
-        <p>{transaction.note}. <small>{transaction.date}, reference “{transaction.reference}”</small></p>
+        <p>{transaction.note}. <small>{formatDate(transaction.date)}, reference “{transaction.reference}”</small></p>
       </div>
       {openItems.length > 0 && (
         <DialogButton label="Apply to an investor" title={`Apply ${formatMoney(transaction.amount)} from ${transaction.payerName}`}>

@@ -1,16 +1,17 @@
 # FundFlow
 
-A private equity fund administration demo. Investors promise money to a fund, the fund calls it in parts,
+A fund administration demo for Indian private equity funds (AIFs). Investors promise money to a fund, the fund calls it in parts,
 payments are matched with bank statements, and profits are paid out through a waterfall. Every money event
 is recorded in a double-entry ledger.
 
-All funds, investors and amounts are made up.
+Amounts are in rupees, shown in lakh and crore with Indian commas (₹1,50,00,000). All funds, investors and
+amounts are made up.
 
 ![Fund overview](docs/images/overview.png)
 
 ## What it does
 
-- **Capital calls:** splits each call between investors by commitment, to the cent
+- **Capital calls:** splits each call between investors by commitment, to the paisa
 - **Bank reconciliation:** reads a CSV bank statement, records the payments it is sure about and asks a person about the rest
 - **Waterfall:** return of capital, 8% preferred return, GP catch-up, then an 80/20 split, with every step explained
 - **Ledger:** balanced journal entries that the database refuses to change or delete
@@ -171,7 +172,7 @@ Measured speed and how to repeat it: [docs/LOAD_TEST.md](docs/LOAD_TEST.md).
 This is a learning project, not a product.
 
 - One demo login, with no roles or approval steps
-- One currency
+- One currency: Indian rupees
 - No edit or delete for funds, investors and commitments
 - The first capital call closes a fund, so later investors cannot join
 - A saved distribution cannot be reversed; use the preview first

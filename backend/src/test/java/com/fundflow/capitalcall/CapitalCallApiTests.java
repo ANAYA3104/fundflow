@@ -77,7 +77,7 @@ class CapitalCallApiTests {
 
 		api.postJson(CALLS, call("c2", "3000.01"))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.detail").value("The call exceeds the unfunded commitment of 3,000.00"));
+				.andExpect(jsonPath("$.detail").value("The call exceeds the unfunded commitment of ₹3,000.00"));
 		created(CALLS, call("c3", "3000"));
 	}
 
@@ -114,7 +114,7 @@ class CapitalCallApiTests {
 
 		api.postJson(MAPLE_PAYMENTS, payment("p1", "600.01"))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.detail").value("The payment exceeds the outstanding amount of 600.00"));
+				.andExpect(jsonPath("$.detail").value("The payment exceeds the outstanding amount of ₹600.00"));
 	}
 
 	@Test

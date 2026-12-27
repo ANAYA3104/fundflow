@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { Card, Empty, Loaded, MoneyCell, Table } from '../components.jsx';
-import { formatLabel, formatMoney, sum } from '../format.js';
+import { formatDate, formatLabel, formatMoney, sum } from '../format.js';
 import { useData } from '../hooks.js';
 
 /** The ledger shows zero amounts as empty cells, like a printed ledger. */
@@ -16,7 +16,7 @@ export default function LedgerPage() {
   const investorName = (id) => investors.data?.find((investor) => investor.id === id)?.name ?? '';
 
   return (
-    <>
+    <div className="columns ledger">
       <Card title="Trial balance">
         <p className="muted">Total debits always equal total credits. Click an account to see only its entries.</p>
         <Loaded request={balances}>
@@ -56,7 +56,7 @@ export default function LedgerPage() {
               <details key={entry.id} className="entry" open={index === 0}>
                 <summary>
                   {entry.id}. {entry.description}
-                  <small>{entry.entryDate}{entry.reversalOfId && `, reverses entry ${entry.reversalOfId}`}</small>
+                  <small>{formatDate(entry.entryDate)}{entry.reversalOfId && `, reverses entry ${entry.reversalOfId}`}</small>
                   <span className="number">{formatMoney(sum(entry.lines, 'debit'))}</span>
                 </summary>
                 <Table columns={['Account', 'Investor', '#Debit', '#Credit']}>
@@ -74,6 +74,6 @@ export default function LedgerPage() {
           }}
         </Loaded>
       </Card>
-    </>
+    </div>
   );
 }

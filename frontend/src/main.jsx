@@ -1,4 +1,4 @@
-import '@fontsource-variable/manrope';
+import '@fontsource-variable/anek-latin/wdth.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

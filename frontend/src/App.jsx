@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { api } from './api.js';
+import { FundFlow } from './flow.jsx';
+import { Icon } from './icons.jsx';
 import CapitalCallsPage from './pages/CapitalCallsPage.jsx';
 import CommitmentsPage from './pages/CommitmentsPage.jsx';
 import FundLayout from './pages/FundLayout.jsx';
@@ -32,13 +34,14 @@ export default function App() {
 
   return (
     <>
+      <FundFlow />
       <header className="topbar">
         <Link to="/funds" className="brand"><img src="/favicon.svg" alt="" />FundFlow</Link>
         <nav className="tabs" aria-label="Main">
-          <NavLink to="/funds">Funds</NavLink>
-          <NavLink to="/investors">Investors</NavLink>
+          <NavLink to="/funds"><Icon name="funds" />Funds</NavLink>
+          <NavLink to="/investors"><Icon name="investors" />Investors</NavLink>
         </nav>
-        <span className="demo-note">Demo with made-up data</span>
+        <span className="demo-note">Demo with made-up data, in Indian rupees</span>
         <span className="user">{user.username}</span>
         <button className="ghost" onClick={logout}>Log out</button>
       </header>

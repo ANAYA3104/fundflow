@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Investors 1, 2 and 3 owe 500,000, 300,000 and 200,000 on capital call 1. */
+/** Investors 1, 2 and 3 owe 5 crore, 3 crore and 2 crore on capital call 1. */
 @IntegrationTest
 class ReconciliationApiTests {
 
@@ -40,7 +40,7 @@ class ReconciliationApiTests {
 		api.emptyTables();
 		created("/api/funds", """
 				{"name": "Alpha Fund I", "vintageYear": 2025}""");
-		int[] commitments = { 5_000_000, 3_000_000, 2_000_000 };
+		int[] commitments = { 500_000_000, 300_000_000, 200_000_000 };
 		for (int i = 1; i <= 3; i++) {
 			created("/api/investors", """
 					{"name": "Investor %d", "email": "investor%d@fund.example"}""".formatted(i, i));
@@ -48,7 +48,7 @@ class ReconciliationApiTests {
 					{"investorId": %d, "amount": %d}""".formatted(i, commitments[i - 1]));
 		}
 		created("/api/funds/1/capital-calls", """
-				{"idempotencyKey": "c1", "callDate": "2025-01-01", "dueDate": "2025-01-15", "amount": 1000000}""");
+				{"idempotencyKey": "c1", "callDate": "2025-01-01", "dueDate": "2025-01-15", "amount": 100000000}""");
 	}
 
 	@Test
@@ -62,16 +62,16 @@ class ReconciliationApiTests {
 				.andExpect(jsonPath("$.transactions[0].result").value("MATCHED"))
 				.andExpect(jsonPath("$.transactions[0].status").value("POSTED"))
 				.andExpect(jsonPath("$.transactions[1].result").value("SHORT"))
-				.andExpect(jsonPath("$.transactions[1].note").value("200,000.00 is still outstanding"))
+				.andExpect(jsonPath("$.transactions[1].note").value("₹2,00,00,000.00 is still outstanding"))
 				.andExpect(jsonPath("$.transactions[2].result").value("EXCESS"))
 				.andExpect(jsonPath("$.transactions[2].status").value("NEEDS_REVIEW"))
 				.andExpect(jsonPath("$.transactions[3].result").value("UNKNOWN"))
-				.andExpect(jsonPath("$.transactions[3].payerName").value("Birch Trading, Ltd"))
+				.andExpect(jsonPath("$.transactions[3].payerName").value("Konkan Traders, Mumbai"))
 				.andExpect(jsonPath("$.transactions[4].result").value("DUPLICATE"))
 				.andExpect(jsonPath("$.transactions[4].status").value("DISMISSED"));
 
 		// Only MATCHED and SHORT are recorded
-		expectCash("600000");
+		expectCash("60000000");
 		api.getJson("/api/capital-calls/1")
 				.andExpect(jsonPath("$.items[0].status").value("PAID"))
 				.andExpect(jsonPath("$.items[1].status").value("PARTIALLY_PAID"))
@@ -87,7 +87,7 @@ class ReconciliationApiTests {
 		api.uploadCsv(STATEMENTS, sampleFile).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.summary.DUPLICATE").value(5));
 
-		expectCash("600000");
+		expectCash("60000000");
 		assertThat(count("payment")).isEqualTo(2);
 		api.getJson(NEEDS_REVIEW).andExpect(jsonPath("$.length()").value(2));
 	}
@@ -98,13 +98,13 @@ class ReconciliationApiTests {
 
 		assertThat(api.runTogether(List.of(upload, upload, upload))).containsOnly(201);
 
-		expectCash("600000");
+		expectCash("60000000");
 		assertThat(count("payment")).isEqualTo(2);
 	}
 
 	@Test
 	void twoTransfersCanPayOneInvestorsShare() throws Exception {
-		upload("T1,2025-01-10,100000,CALL1-INV2,Oak", "T2,2025-01-11,200000,CALL1-INV2,Oak",
+		upload("T1,2025-01-10,10000000,CALL1-INV2,Oak", "T2,2025-01-11,20000000,CALL1-INV2,Oak",
 				"T3,2025-01-12,1,CALL1-INV2,Oak")
 				.andExpect(jsonPath("$.transactions[0].result").value("SHORT"))
 				.andExpect(jsonPath("$.transactions[1].result").value("MATCHED"))
@@ -113,34 +113,34 @@ class ReconciliationApiTests {
 
 	@Test
 	void sameBankIdWithDifferentDetailsIsFlagged() throws Exception {
-		upload("T1,2025-01-10,100000,CALL1-INV2,Oak", "T1,2025-01-10,200000,CALL1-INV2,Oak")
+		upload("T1,2025-01-10,10000000,CALL1-INV2,Oak", "T1,2025-01-10,20000000,CALL1-INV2,Oak")
 				.andExpect(jsonPath("$.transactions[1].result").value("DUPLICATE"))
 				.andExpect(jsonPath("$.transactions[1].note")
 						.value("Already imported with different details. Check this with the bank."));
-		expectCash("100000");
+		expectCash("10000000");
 	}
 
 	@Test
 	void excessIsResolvedByApplyingWhatIsOwed() throws Exception {
-		upload("T1,2025-01-10,250000,CALL1-INV3,Cedar");
+		upload("T1,2025-01-10,25000000,CALL1-INV3,Cedar");
 
-		api.postJson("/api/bank-transactions/1/apply", apply(3, "250000")).andExpect(status().isConflict());
-		api.postJson("/api/bank-transactions/1/apply", apply(3, "200000")).andExpect(status().isOk())
+		api.postJson("/api/bank-transactions/1/apply", apply(3, "25000000")).andExpect(status().isConflict());
+		api.postJson("/api/bank-transactions/1/apply", apply(3, "20000000")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("POSTED"))
-				.andExpect(jsonPath("$.note").value("Applied 200,000.00 to CALL1-INV3. Return 50,000.00 to the payer."));
+				.andExpect(jsonPath("$.note").value("Applied ₹2,00,00,000.00 to CALL1-INV3. Return ₹50,00,000.00 to the payer."));
 
-		expectCash("200000");
+		expectCash("20000000");
 		api.postJson("/api/bank-transactions/1/apply", apply(3, "1")).andExpect(status().isConflict());
 		api.getJson(NEEDS_REVIEW).andExpect(jsonPath("$.length()").value(0));
 	}
 
 	@Test
 	void unknownIsResolvedByApplyingOrDismissing() throws Exception {
-		upload("T1,2025-01-10,300000,typo,Oak", "T2,2025-01-10,75000,INVOICE 778,Birch");
+		upload("T1,2025-01-10,30000000,typo,Oak", "T2,2025-01-10,7500000,INVOICE 778,Birch");
 
-		api.postJson("/api/bank-transactions/1/apply", apply(2, "300000.01")).andExpect(status().isConflict());
-		api.postJson("/api/bank-transactions/1/apply", apply(99, "300000")).andExpect(status().isNotFound());
-		api.postJson("/api/bank-transactions/1/apply", apply(2, "300000")).andExpect(status().isOk());
+		api.postJson("/api/bank-transactions/1/apply", apply(2, "30000000.01")).andExpect(status().isConflict());
+		api.postJson("/api/bank-transactions/1/apply", apply(99, "30000000")).andExpect(status().isNotFound());
+		api.postJson("/api/bank-transactions/1/apply", apply(2, "30000000")).andExpect(status().isOk());
 		api.postJson("/api/bank-transactions/2/dismiss", "{\"reason\": \" \"}").andExpect(status().isBadRequest());
 		api.postJson("/api/bank-transactions/2/dismiss", "{\"reason\": \"Sent back\"}").andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("DISMISSED"))
@@ -148,16 +148,16 @@ class ReconciliationApiTests {
 		api.postJson("/api/bank-transactions/2/dismiss", "{\"reason\": \"Again\"}").andExpect(status().isConflict());
 		api.postJson("/api/bank-transactions/99/dismiss", "{\"reason\": \"x\"}").andExpect(status().isNotFound());
 
-		expectCash("300000");
+		expectCash("30000000");
 	}
 
 	@Test
 	void simultaneousResolutionsPostOnce() throws Exception {
-		upload("T1,2025-01-10,300000,typo,Oak");
+		upload("T1,2025-01-10,30000000,typo,Oak");
 
-		assertThat(api.postTogether("/api/bank-transactions/1/apply", List.of(apply(2, "100000"), apply(1, "100000"))))
+		assertThat(api.postTogether("/api/bank-transactions/1/apply", List.of(apply(2, "10000000"), apply(1, "10000000"))))
 				.containsExactlyInAnyOrder(200, 409);
-		expectCash("100000");
+		expectCash("10000000");
 	}
 
 	@Test
@@ -174,16 +174,16 @@ class ReconciliationApiTests {
 
 	@Test
 	void paymentDatedBeforeADistributionNeedsReview() throws Exception {
-		upload("T1,2025-01-10,500000,CALL1-INV1,Maple");
+		upload("T1,2025-01-10,50000000,CALL1-INV1,Maple");
 		created("/api/funds/1/distributions", """
 				{"idempotencyKey": "d1", "distributionDate": "2025-06-30", "amount": 1000}""");
 
-		upload("T2,2025-06-30,300000,CALL1-INV2,Oak")
+		upload("T2,2025-06-30,30000000,CALL1-INV2,Oak")
 				.andExpect(jsonPath("$.transactions[0].result").value("MATCHED"))
 				.andExpect(jsonPath("$.transactions[0].status").value("NEEDS_REVIEW"));
-		api.postJson("/api/bank-transactions/2/apply", apply(2, "300000")).andExpect(status().isConflict());
+		api.postJson("/api/bank-transactions/2/apply", apply(2, "30000000")).andExpect(status().isConflict());
 		api.postJson("/api/bank-transactions/2/apply", """
-				{"itemId": 2, "amount": 300000, "paymentDate": "2025-07-01"}""").andExpect(status().isOk());
+				{"itemId": 2, "amount": 30000000, "paymentDate": "2025-07-01"}""").andExpect(status().isOk());
 	}
 
 	@Test

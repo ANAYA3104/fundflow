@@ -2,7 +2,6 @@ package com.fundflow.common;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Locale;
 
 /** The money rules in one place: always 2 decimals, HALF_EVEN rounding. */
 public final class Money {
@@ -27,9 +26,12 @@ public final class Money {
 		return amount.multiply(part).divide(whole, 2, RoundingMode.HALF_EVEN);
 	}
 
-	/** For messages that people read: 1234.50 becomes 1,234.50. */
+	/** For messages that people read, with Indian commas: 12345678.50 becomes ₹1,23,45,678.50. */
 	public static String format(BigDecimal amount) {
-		return String.format(Locale.ROOT, "%,.2f", amount);
+		String[] parts = round(amount.abs()).toPlainString().split("\\.");
+		// A comma goes before the last 3 digits, and then before every 2 digits
+		String rupees = parts[0].replaceAll("(?<=\\d)(?=(\\d\\d)+\\d$)", ",");
+		return (amount.signum() < 0 ? "-₹" : "₹") + rupees + "." + parts[1];
 	}
 
 }

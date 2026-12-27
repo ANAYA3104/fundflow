@@ -1,10 +1,31 @@
-const moneyFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+// India writes 1,50,00,000 and says 1.5 crore: a comma after the first 3 digits, then after every 2
+const moneyFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const shortFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const dateFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+const LAKH = 1_00_000;
+const CRORE = 100 * LAKH;
+
+/** 16640000 becomes "₹1,66,40,000.00". */
 export const formatMoney = (amount) => moneyFormat.format(amount);
 
-/** 85000000 becomes "85M". For big headline numbers only. */
-export const formatCompact = (amount) => compactFormat.format(amount);
+/** 85000000 becomes "₹8.5 Cr" and 250000 becomes "₹2.5 L". For big headline numbers only. */
+export function formatCompact(amount) {
+  if (Math.abs(amount) >= CRORE) return `₹${shortFormat.format(amount / CRORE)} Cr`;
+  if (Math.abs(amount) >= LAKH) return `₹${shortFormat.format(amount / LAKH)} L`;
+  return `₹${shortFormat.format(amount)}`;
+}
+
+/** 25000000 becomes "₹2,50,00,000 (2.5 crore)", to check a typed number for missing zeros. */
+export function formatInWords(amount) {
+  const digits = `₹${shortFormat.format(amount)}`;
+  if (amount >= CRORE) return `${digits} (${shortFormat.format(amount / CRORE)} crore)`;
+  if (amount >= LAKH) return `${digits} (${shortFormat.format(amount / LAKH)} lakh)`;
+  return digits;
+}
+
+/** 2025-01-15 becomes "15 Jan 2025". */
+export const formatDate = (isoDate) => dateFormat.format(new Date(isoDate));
 
 export const formatPercent = (part, whole) => `${whole ? Math.round((part / whole) * 100) : 0}%`;
 

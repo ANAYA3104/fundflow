@@ -175,4 +175,20 @@ npm test
 - Search, sorting and pages run in the browser, because hundreds of rows are small. With many thousands, the database should do this.
 - The choices are kept in the page address, so the Back button returns to the same view.
 
+## Improvement: new design for India (done)
+
+- A drawn picture of the fund flow behind every page (investors, the fund, the four payout steps), in night blue and marigold
+- Pages use the full screen width, and boxes next to each other start and end on the same line
+- Amounts in rupees with Indian commas, headlines in lakh and crore, and dates like 15 Jan 2025
+- Amount fields show the typed number in words, for example "₹2,50,00,000 (2.5 crore)"
+- A circle chart of the commitments, totals over all funds, and an explanation of the five bank results before the first upload
+- Sample investors with Indian names and amounts in crores
+- 102 backend tests and 16 frontend tests; `DEMO.md`, 26 funds and phone width were checked in a real browser
+
+### Decisions
+
+- The picture is drawn with code in `frontend/src/flow.jsx`, so there is no photo licence to respect and it is sharp on every screen.
+- Java cannot write Indian commas with its standard number format, so `Money.format` places them itself.
+- The API still sends plain numbers and ISO dates. Only the screens and messages use the Indian style.
+
 ## Next: Phase 8, optional deployment

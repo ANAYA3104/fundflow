@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
-import { Meter } from '../charts.jsx';
-import { Badge, Card, DialogButton, Empty, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
-import { formatMoney, sum } from '../format.js';
+import { Meter, Ring } from '../charts.jsx';
+import { Badge, Card, DialogButton, Empty, Field, Form, KeyFigure, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
+import { formatDate, formatMoney, sum } from '../format.js';
 import { useData, useIdempotencyKey } from '../hooks.js';
 import { useToast } from '../toast.jsx';
 
@@ -14,7 +14,9 @@ export default function CapitalCallsPage() {
   const commitments = useData(`/api/funds/${fund.id}/commitments`);
   const key = useIdempotencyKey();
   const toast = useToast();
-  const unfunded = sum(commitments.data ?? [], 'amount') - sum(calls.data ?? [], 'totalAmount');
+  const committed = sum(commitments.data ?? [], 'amount');
+  const called = sum(calls.data ?? [], 'totalAmount');
+  const unfunded = committed - called;
 
   async function issueCall(values) {
     await api.post(url, { ...values, idempotencyKey: key.value });
@@ -26,8 +28,10 @@ export default function CapitalCallsPage() {
 
   return (
     <>
-      <Card title={`${formatMoney(unfunded)} can still be called`} action={(
-        <DialogButton label="Issue a call" title="Issue a capital call">
+      <KeyFigure band label="Can still be called" value={unfunded}>
+        <Ring value={called} max={committed} label="Called" />
+        <p>of the promises called. Each call is split between investors by their commitments.</p>
+        <DialogButton label="Issue a call" title="Issue a capital call" className="bright">
           {(close) => (
             <Form submitLabel="Issue call" onSubmit={(values) => issueCall(values).then(close)}>
               <Field label="Call date" name="callDate" type="date" />
@@ -36,9 +40,7 @@ export default function CapitalCallsPage() {
             </Form>
           )}
         </DialogButton>
-      )}>
-        <p className="muted">A call is split between investors by their commitments.</p>
-      </Card>
+      </KeyFigure>
 
       <Loaded request={calls}>
         {(list) => list.length === 0
@@ -56,7 +58,7 @@ function CapitalCall({ call, onChange }) {
     <Card title={`Capital call ${call.id}`} action={<Badge code={call.status} />}>
       <p className="summary">
         <span>{formatMoney(call.paidAmount)} of {formatMoney(call.totalAmount)} paid</span>
-        <span className="muted">Called {call.callDate}, due {call.dueDate}</span>
+        <span className="muted">Called {formatDate(call.callDate)}, due {formatDate(call.dueDate)}</span>
       </p>
       <Meter value={call.paidAmount} max={call.totalAmount} label="Paid" />
       <Table columns={['Investor', 'Reference', '#Called', '#Paid', 'Status', '']}>
@@ -116,10 +118,10 @@ function Payments({ item, onChange }) {
             <Table columns={['Date', '#Amount', '']}>
               {list.map((payment) => (
                 <tr key={payment.id} className={payment.reversedOn ? 'reversed' : undefined}>
-                  <td>{payment.paymentDate}</td>
+                  <td>{formatDate(payment.paymentDate)}</td>
                   <MoneyCell amount={payment.amount} />
                   <td>
-                    {payment.reversedOn ? `Reversed on ${payment.reversedOn}` : (
+                    {payment.reversedOn ? `Reversed on ${formatDate(payment.reversedOn)}` : (
                       <DialogButton label="Reverse" title={`Reverse the payment of ${formatMoney(payment.amount)}`} className="link">
                         {(close) => (
                           <>

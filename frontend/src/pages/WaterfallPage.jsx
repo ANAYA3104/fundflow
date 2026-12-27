@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
 import { CascadeChart } from '../charts.jsx';
 import { Card, DialogButton, Empty, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
-import { formatMoney, sum } from '../format.js';
+import { formatDate, formatMoney, sum } from '../format.js';
 import { useData, useIdempotencyKey } from '../hooks.js';
 import { useToast } from '../toast.jsx';
 
@@ -29,7 +29,7 @@ export default function WaterfallPage() {
       <Loaded request={distributions}>
         {(list) => list.toReversed().map((distribution) => (
           <Card key={distribution.id}
-            title={`Distribution ${distribution.id}: ${formatMoney(distribution.totalAmount)} on ${distribution.distributionDate}`}>
+            title={`Distribution ${distribution.id}: ${formatMoney(distribution.totalAmount)} on ${formatDate(distribution.distributionDate)}`}>
             <Distribution distribution={distribution} />
           </Card>
         ))}
@@ -86,39 +86,50 @@ function Simulator({ url, paidIn, onSaved }) {
   const upToDate = valid && preview?.request.amount === amount && preview.request.distributionDate === date;
 
   return (
-    <Card title="What if the fund sells something?">
-      <p className="muted">Drag the slider and watch the money fill the tiers from top to bottom. Nothing is saved yet.</p>
-      <div className="simulator">
-        <input type="range" aria-label="Amount to distribute" min={step} max={max} step={step}
-          value={Number(amount) || step} onChange={(event) => setAmount(event.target.value)} />
-        <MoneyField label="Amount to distribute" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        <Field label="Distribution date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-      </div>
-      <ErrorMessage error={error} />
-
-      {preview && (
-        <>
-          <div className="split">
-            <div><span>Investors receive</span><strong>{formatMoney(preview.result.totals.investorTotal)}</strong></div>
-            <div><span>GP receives</span><strong>{formatMoney(preview.result.totals.gpTotal)}</strong></div>
+    <>
+      <div className="pair waterfall">
+        <section className="panel">
+          <h2>What if the fund sells something?</h2>
+          <p>Drag the slider and watch the money fill the tiers from top to bottom. Nothing is saved yet.</p>
+          <div className="simulator">
+            <input type="range" aria-label="Amount to distribute" min={step} max={max} step={step}
+              value={Number(amount) || step} onChange={(event) => setAmount(event.target.value)} />
+            <MoneyField label="Amount to distribute" value={amount} onChange={(event) => setAmount(event.target.value)} />
+            <Field label="Distribution date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </div>
-          <Distribution distribution={preview.result} />
-          {upToDate && (
-            <DialogButton label="Save this distribution" title="Save this distribution?">
-              {(close) => (
-                <>
-                  <p>
-                    This pays out {formatMoney(preview.request.amount)} on {preview.request.distributionDate}.
-                    A saved distribution cannot be undone.
-                  </p>
-                  <Form submitLabel="Yes, save it" onSubmit={() => save(preview.request).then(close)} />
-                </>
+          <ErrorMessage error={error} />
+
+          {preview && (
+            <>
+              <div className="split">
+                <div><span>Investors receive</span><strong>{formatMoney(preview.result.totals.investorTotal)}</strong></div>
+                <div><span>GP receives</span><strong>{formatMoney(preview.result.totals.gpTotal)}</strong></div>
+              </div>
+              {upToDate && (
+                <DialogButton label="Save this distribution" title="Save this distribution?" className="bright">
+                  {(close) => (
+                    <>
+                      <p>
+                        This pays out {formatMoney(preview.request.amount)} on {formatDate(preview.request.distributionDate)}.
+                        A saved distribution cannot be undone.
+                      </p>
+                      <Form submitLabel="Yes, save it" onSubmit={() => save(preview.request).then(close)} />
+                    </>
+                  )}
+                </DialogButton>
               )}
-            </DialogButton>
+            </>
           )}
-        </>
-      )}
-    </Card>
+        </section>
+
+        <Card title="How the money is shared">
+          {preview
+            ? <CascadeChart totals={preview.result.totals} amount={preview.result.totalAmount} />
+            : valid && !error ? <div className="skeleton" aria-label="Loading" /> : <Empty>Choose an amount and a date to see the split.</Empty>}
+        </Card>
+      </div>
+      {preview && <Card title="Step by step for each investor"><InvestorSteps investors={preview.result.investors} /></Card>}
+    </>
   );
 }
 
@@ -126,7 +137,15 @@ export function Distribution({ distribution }) {
   return (
     <>
       <CascadeChart totals={distribution.totals} amount={distribution.totalAmount} />
-      {distribution.investors.map((investor) => (
+      <InvestorSteps investors={distribution.investors} />
+    </>
+  );
+}
+
+function InvestorSteps({ investors }) {
+  return (
+    <>
+      {investors.map((investor) => (
         <details key={investor.investorId}>
           <summary>
             {investor.investorName}: step by step for {formatMoney(investor.allocated)}

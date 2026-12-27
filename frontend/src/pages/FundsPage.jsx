@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api.js';
-import { Meter } from '../charts.jsx';
-import { Card, DialogButton, Empty, Field, Form, Loaded } from '../components.jsx';
-import { formatCompact, formatPercent, plural } from '../format.js';
+import { Ring } from '../charts.jsx';
+import { Card, DialogButton, Empty, Field, Form, Loaded, Stat } from '../components.jsx';
+import { formatCompact, formatPercent, plural, sum } from '../format.js';
 import { useData } from '../hooks.js';
 import { Pager, SearchBox, SortableTable, useList } from '../list.jsx';
 import { useToast } from '../toast.jsx';
@@ -30,7 +30,10 @@ export default function FundsPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Funds</h1>
+        <div>
+          <h1>Funds</h1>
+          <p>Every fund you administer, from the first promise to the last payout.</p>
+        </div>
         <DialogButton label="New fund" title="Create a fund" className="bright">
           {(close) => (
             <Form submitLabel="Create fund" onSubmit={(values) => createFund(values).then(close)}>
@@ -43,9 +46,27 @@ export default function FundsPage() {
       <Loaded request={funds}>
         {(rows) => rows.length === 0
           ? <Card><Empty>No funds yet. Create the first one with the New fund button.</Empty></Card>
-          : <FundList rows={rows} />}
+          : (
+            <>
+              <Totals rows={rows} />
+              <FundList rows={rows} />
+            </>
+          )}
       </Loaded>
     </>
+  );
+}
+
+/** All funds added together. */
+function Totals({ rows }) {
+  const committed = sum(rows, 'committed');
+  const called = sum(rows, 'called');
+  return (
+    <div className="stats">
+      <Stat label="Promised to all funds" value={committed} note={plural(rows.length, 'fund')} />
+      <Stat label="Called so far" value={called} max={committed} note={`${formatPercent(called, committed)} of the promises`} />
+      <Stat label="Can still be called" value={committed - called} max={committed} note="for new investments" />
+    </div>
   );
 }
 
@@ -100,11 +121,19 @@ export function FundList({ rows }) {
 function FundCard({ fund }) {
   return (
     <Link to={`/funds/${fund.id}`} className="card fund-card">
-      <small>Vintage {fund.vintageYear}</small>
-      <h2>{fund.name}</h2>
-      <p><strong>{formatCompact(fund.committed)}</strong> committed by {plural(fund.investorCount, 'investor')}</p>
-      <Meter value={fund.called} max={fund.committed} label="Called" />
-      <small>{formatPercent(fund.called, fund.committed)} called so far</small>
+      <div className="fund-card-top">
+        <div>
+          <small>Vintage {fund.vintageYear}</small>
+          <h2>{fund.name}</h2>
+          <strong>{formatCompact(fund.committed)}</strong>
+          <small>promised by {plural(fund.investorCount, 'investor')}</small>
+        </div>
+        <Ring value={fund.called} max={fund.committed} label="Called" />
+      </div>
+      <dl>
+        <div><dt>Called</dt><dd>{formatCompact(fund.called)}</dd></div>
+        <div><dt>Can still be called</dt><dd>{formatCompact(fund.committed - fund.called)}</dd></div>
+      </dl>
     </Link>
   );
 }

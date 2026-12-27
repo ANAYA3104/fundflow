@@ -64,39 +64,39 @@ public class SampleDataLoader implements ApplicationRunner {
 			log.info("The database already has data, so no sample data was added");
 			return;
 		}
-		Investor maple = investor("Maple Pension", "ops@maple.example");
-		Investor oak = investor("Oak Endowment", "ops@oak.example");
-		Investor cedar = investor("Cedar Family Office", "ops@cedar.example");
-		Investor birch = investor("Birch Insurance", "ops@birch.example");
-		Investor elm = investor("Elm Foundation", "ops@elm.example");
-		alphaFund(maple, oak, cedar);
-		harbourFund(maple, oak, birch, elm);
+		Investor sahyadri = investor("Sahyadri Pension Trust", "ops@sahyadri.example");
+		Investor nilgiri = investor("Nilgiri Endowment", "ops@nilgiri.example");
+		Investor aravalli = investor("Aravalli Family Office", "ops@aravalli.example");
+		Investor vindhya = investor("Vindhya Insurance", "ops@vindhya.example");
+		Investor konkan = investor("Konkan Foundation", "ops@konkan.example");
+		alphaFund(sahyadri, nilgiri, aravalli);
+		harbourFund(sahyadri, nilgiri, vindhya, konkan);
 		log.info("Sample data was added");
 	}
 
 	/** A young fund. Its first call is unpaid, ready for uploading sample-data/bank-statement.csv. */
-	private void alphaFund(Investor maple, Investor oak, Investor cedar) {
+	private void alphaFund(Investor sahyadri, Investor nilgiri, Investor aravalli) {
 		Fund fund = fundService.createFund(new CreateFundRequest("Alpha Fund I", 2025));
-		commit(fund, maple, "5000000");
-		commit(fund, oak, "3000000");
-		commit(fund, cedar, "2000000");
-		call(fund, "alpha-1", "2025-01-01", "2025-01-15", "1000000");
+		commit(fund, sahyadri, "500000000");
+		commit(fund, nilgiri, "300000000");
+		commit(fund, aravalli, "200000000");
+		call(fund, "alpha-1", "2025-01-01", "2025-01-15", "100000000");
 	}
 
 	/** An older fund with several calls and one distribution, ready for trying the waterfall. */
-	private void harbourFund(Investor maple, Investor oak, Investor birch, Investor elm) {
+	private void harbourFund(Investor sahyadri, Investor nilgiri, Investor vindhya, Investor konkan) {
 		Fund fund = fundService.createFund(new CreateFundRequest("Harbour Growth Fund", 2022));
-		commit(fund, maple, "40000000");
-		commit(fund, oak, "30000000");
-		commit(fund, birch, "20000000");
-		commit(fund, elm, "10000000");
+		commit(fund, sahyadri, "400000000");
+		commit(fund, nilgiri, "300000000");
+		commit(fund, vindhya, "200000000");
+		commit(fund, konkan, "100000000");
 
-		payInFull(call(fund, "harbour-1", "2022-03-01", "2022-03-15", "60000000").getItems());
-		payInFull(call(fund, "harbour-2", "2023-06-01", "2023-06-15", "25000000").getItems());
+		payInFull(call(fund, "harbour-1", "2022-03-01", "2022-03-15", "600000000").getItems());
+		payInFull(call(fund, "harbour-2", "2023-06-01", "2023-06-15", "250000000").getItems());
 		distributionService.createDistribution(fund.getId(), new CreateDistributionRequest(
-				"sample:harbour-1", LocalDate.parse("2024-12-31"), new BigDecimal("50000000")));
+				"sample:harbour-1", LocalDate.parse("2024-12-31"), new BigDecimal("500000000")));
 		// Only the first two investors have paid the latest call
-		payInFull(call(fund, "harbour-3", "2026-10-01", "2026-10-15", "10000000").getItems().subList(0, 2));
+		payInFull(call(fund, "harbour-3", "2026-10-01", "2026-10-15", "100000000").getItems().subList(0, 2));
 	}
 
 	private Investor investor(String name, String email) {

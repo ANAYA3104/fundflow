@@ -15,7 +15,7 @@
 
 *Open **Alpha Fund I**, then **Capital calls**.*
 
-> "The fund called 1 million. It is split by commitment: 500, 300 and 200 thousand. Each investor gets a
+> "The fund called ₹10 crore. It is split by commitment: ₹5 crore, ₹3 crore and ₹2 crore. Each investor gets a
 > unique payment reference. Nothing is paid yet."
 
 ## 3. Bank reconciliation (60 seconds)
@@ -25,9 +25,9 @@
 > "Five bank rows, five different results. The exact payment and the short payment were recorded
 > automatically. The duplicate was ignored. Two are unclear, so the app does not guess. It asks me."
 
-*Click **Apply to an investor** on the 250,000 row, then **Record payment**.*
+*Click **Apply to an investor** on the ₹2.5 crore row, then **Record payment**.*
 
-> "Cedar sent 250 thousand but owed only 200. I record 200, and the app reminds me to return 50."
+> "Aravalli sent ₹2.5 crore but owed only ₹2 crore. I record 2 crore, and the app reminds me to return ₹50 lakh."
 
 *Click **Dismiss** on the other row, enter a reason and confirm. Then upload the same file again.*
 
@@ -36,12 +36,13 @@
 ## 4. The waterfall (50 seconds)
 
 *Go to **All funds**, open **Harbour Growth Fund**, then **Waterfall**. Set the date to 31 December 2026.
-Type 20000000, then 60000000, then 90000000. You can also drag the slider.*
+Type 200000000 (20 crore), then 600000000 (60 crore), then 900000000 (90 crore). The app shows the amount in
+crores below the field. You can also drag the slider.*
 
-> "Now the fund sells a company. With 20 million, investors only get their own money back. With 60, they also get
-> part of their 8% yearly return. With 90, the fund manager finally earns a share: 9.6 million."
+> "Now the fund sells a company. With ₹20 crore, investors only get their own money back. With 60, they also
+> get part of their 8% yearly return. With 90, the fund manager finally earns a share: ₹9.6 crore."
 
-*Open **Maple Pension: step by step**.*
+*Open **Sahyadri Pension Trust: step by step**.*
 
 > "Every number is explained, which matters when an investor asks why they got this amount."
 

@@ -1,7 +1,7 @@
 import { Link, useOutletContext } from 'react-router';
-import { SegmentedBar } from '../charts.jsx';
-import { Card, Empty, Loaded, Stat } from '../components.jsx';
-import { formatMoney, formatPercent, sum, plural } from '../format.js';
+import { Donut, Ring } from '../charts.jsx';
+import { Card, Empty, KeyFigure, Loaded, Stat } from '../components.jsx';
+import { formatDate, formatMoney, formatPercent, sum, plural } from '../format.js';
 import { useData } from '../hooks.js';
 
 export default function OverviewPage() {
@@ -32,32 +32,38 @@ export default function OverviewPage() {
     <>
       <div className="stats">
         <Stat label="Committed" value={committed} note={plural(commitments.data?.length ?? 0, 'investor')} />
-        <Stat label="Called" value={called} note={`${formatPercent(called, committed)} of commitments`} />
-        <Stat label="Paid in" value={paid} note={`${formatPercent(paid, called)} of calls`} />
+        <Stat label="Called" value={called} max={committed} note={`${formatPercent(called, committed)} of commitments`} />
+        <Stat label="Paid in" value={paid} max={called} note={`${formatPercent(paid, called)} of calls`} />
         <Stat label="Distributed" value={distributed} note={plural(distributions.data?.length ?? 0, 'distribution')} />
       </div>
 
-      <Card title="Who committed what">
-        <Loaded request={commitments}>
-          {(list) => list.length === 0 ? <Empty>No commitments yet.</Empty>
-            : <SegmentedBar parts={list.map((c) => ({ name: c.investorName, value: c.amount }))} />}
-        </Loaded>
-      </Card>
-
-      <div className="columns">
-        <Card title="What to do next">
-          {tasks.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : (
-            <ul className="tasks">
-              {tasks.map(([tab, text]) => <li key={text}><Link to={`../${tab}`}>{text}</Link></li>)}
-            </ul>
-          )}
+      <div className="overview">
+        <Card title="Who committed what">
+          <Loaded request={commitments}>
+            {(list) => list.length === 0 ? <Empty>No commitments yet.</Empty>
+              : <Donut title="promised in total" parts={list.map((c) => ({ name: c.investorName, value: c.amount }))} />}
+          </Loaded>
         </Card>
+        <div className="stack">
+          <Card title="What to do next">
+            {tasks.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : (
+              <ul className="tasks">
+                {tasks.map(([tab, text]) => <li key={text}><Link to={`../${tab}`}>{text}</Link></li>)}
+              </ul>
+            )}
+          </Card>
+          <KeyFigure label="Can still be called" value={committed - called}
+            note={outstanding > 0 ? `Investors still owe ${formatMoney(outstanding)} on earlier calls` : 'No payments are outstanding'}>
+            <Ring value={called} max={committed} label="Called" />
+            <p className="centered">of the promises called</p>
+          </KeyFigure>
+        </div>
         <Card title="Latest activity">
           <Loaded request={entries}>
             {(list) => list.length === 0 ? <Empty>Nothing has happened yet.</Empty> : (
               <ol className="timeline">
-                {list.slice(-5).reverse().map((entry) => (
-                  <li key={entry.id}>{entry.description}<small>{entry.entryDate}</small></li>
+                {list.slice(-7).reverse().map((entry) => (
+                  <li key={entry.id}>{entry.description}<small>{formatDate(entry.entryDate)}</small></li>
                 ))}
               </ol>
             )}

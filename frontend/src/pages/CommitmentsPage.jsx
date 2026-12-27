@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
 import { api } from '../api.js';
 import { SegmentedBar } from '../charts.jsx';
-import { Card, DialogButton, Empty, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
-import { formatPercent, sum } from '../format.js';
+import { Card, DialogButton, Empty, Form, KeyFigure, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
+import { formatPercent, plural, sum } from '../format.js';
 import { useData } from '../hooks.js';
 import { useToast } from '../toast.jsx';
 
@@ -26,7 +26,7 @@ export default function CommitmentsPage() {
   }
 
   const addButton = !fund.closed && available.length > 0 && (
-    <DialogButton label="Add commitment" title="Add a commitment">
+    <DialogButton label="Add commitment" title="Add a commitment" className="bright">
       {(close) => (
         <Form submitLabel="Save commitment" onSubmit={(values) => addCommitment(values).then(close)}>
           <InvestorPicker investors={available} />
@@ -37,33 +37,41 @@ export default function CommitmentsPage() {
   );
 
   return (
-    <Card title="What each investor has promised" action={addButton}>
-      {fund.closed && <p className="muted">This fund has called capital, so it is closed to new commitments.</p>}
-      {!fund.closed && investors.data && available.length === 0 && (
-        <p className="muted">Every investor already has a commitment. Add more on the <Link to="/investors">Investors page</Link>.</p>
-      )}
-      <Loaded request={commitments}>
-        {(list) => {
-          if (list.length === 0) return <Empty>No commitments yet.</Empty>;
-          const total = sum(list, 'amount');
-          return (
-            <>
-              <SegmentedBar parts={list.map((c) => ({ name: c.investorName, value: c.amount }))} />
-              <Table columns={['Investor', '#Share', '#Commitment']}>
-                {list.map((commitment) => (
-                  <tr key={commitment.id}>
-                    <td>{commitment.investorName}</td>
-                    <td className="number">{formatPercent(commitment.amount, total)}</td>
-                    <MoneyCell amount={commitment.amount} />
-                  </tr>
-                ))}
-                <tr className="total"><td>Total</td><td /><MoneyCell amount={total} /></tr>
-              </Table>
-            </>
-          );
-        }}
-      </Loaded>
-    </Card>
+    <>
+      <KeyFigure band label="Promised in total" value={sum(commitments.data ?? [], 'amount')}
+        note={plural(commitments.data?.length ?? 0, 'investor')}>
+        {fund.closed
+          ? <p>This fund has called capital, so it is closed to new commitments.</p>
+          : <p>A commitment is a promise. No money moves until the first capital call.</p>}
+        {!fund.closed && investors.data && available.length === 0 && (
+          <p>Every investor already has a commitment. Add more on the <Link to="/investors">Investors page</Link>.</p>
+        )}
+        {addButton}
+      </KeyFigure>
+      <Card title="What each investor has promised">
+        <Loaded request={commitments}>
+          {(list) => {
+            if (list.length === 0) return <Empty>No commitments yet.</Empty>;
+            const total = sum(list, 'amount');
+            return (
+              <>
+                <SegmentedBar parts={list.map((c) => ({ name: c.investorName, value: c.amount }))} />
+                <Table columns={['Investor', '#Share', '#Commitment']}>
+                  {list.map((commitment) => (
+                    <tr key={commitment.id}>
+                      <td>{commitment.investorName}</td>
+                      <td className="number">{formatPercent(commitment.amount, total)}</td>
+                      <MoneyCell amount={commitment.amount} />
+                    </tr>
+                  ))}
+                  <tr className="total"><td>Total</td><td /><MoneyCell amount={total} /></tr>
+                </Table>
+              </>
+            );
+          }}
+        </Loaded>
+      </Card>
+    </>
   );
 }
 

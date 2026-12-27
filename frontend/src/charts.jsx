@@ -1,4 +1,5 @@
-import { formatMoney, formatPercent } from './format.js';
+import { useState } from 'react';
+import { formatCompact, formatMoney, formatPercent } from './format.js';
 
 // A fixed colour order that was checked for colour-blind readers.
 // The second value is the text colour that is readable on top of it.
@@ -20,8 +21,20 @@ export function Meter({ value, max, label }) {
   );
 }
 
-/** One whole split into parts. Hover or tab through the parts for exact numbers. */
-export function SegmentedBar({ parts }) {
+/** The same progress as a circle, with the percentage in the middle. */
+export function Ring({ value, max, label }) {
+  const percent = max ? Math.min(100, (value / max) * 100) : 0;
+  return (
+    <svg className="ring" viewBox="0 0 100 100" role="img" aria-label={`${label}: ${formatPercent(value, max)}`}>
+      <circle cx="50" cy="50" r="42" />
+      {percent > 0 && <circle cx="50" cy="50" r="42" className="ring-value" pathLength="100" strokeDasharray={`${percent} 100`} />}
+      <text x="50" y="51">{formatPercent(value, max)}</text>
+    </svg>
+  );
+}
+
+/** Gives every part a colour. With more than eight parts, the smallest ones become "N others". */
+function colourParts(parts) {
   let visible = parts;
   if (parts.length > SERIES.length) {
     const largestFirst = [...parts].sort((a, b) => b.value - a.value);
@@ -30,21 +43,69 @@ export function SegmentedBar({ parts }) {
       name: `${others.length} others`, value: others.reduce((total, part) => total + part.value, 0), colours: OTHERS,
     }];
   }
-  const coloursOf = (part, index) => part.colours ?? SERIES[index];
+  return visible.map((part, index) => ({ ...part, colours: part.colours ?? SERIES[index] }));
+}
+
+/** One whole as a circle. The middle shows the total, or the part under the mouse. */
+export function Donut({ parts, title }) {
+  const [active, setActive] = useState(null);
+  const visible = colourParts(parts);
+  const total = visible.reduce((all, part) => all + part.value, 0);
+  const gap = visible.length > 1 ? 0.8 : 0;
+  const shown = visible.find((part) => part.name === active);
+  let start = 0;
+
+  return (
+    <figure className="donut">
+      <div className="donut-chart">
+        <svg viewBox="0 0 200 200">
+          {visible.map((part) => {
+            const share = (part.value / total) * 100;
+            const offset = -start;
+            start += share;
+            return (
+              <circle key={part.name} cx="100" cy="100" r="82" pathLength="100" tabIndex={0} role="img"
+                aria-label={`${part.name}: ${formatMoney(part.value)}, ${formatPercent(part.value, total)}`}
+                stroke={part.colours[0]} strokeDasharray={`${Math.max(0.4, share - gap)} 100`} strokeDashoffset={offset}
+                className={shown && shown !== part ? 'faded' : undefined}
+                onMouseEnter={() => setActive(part.name)} onMouseLeave={() => setActive(null)}
+                onFocus={() => setActive(part.name)} onBlur={() => setActive(null)} />
+            );
+          })}
+        </svg>
+        <div className="donut-middle" aria-hidden="true">
+          <strong>{formatCompact(shown ? shown.value : total)}</strong>
+          <small>{shown ? shown.name : title}</small>
+        </div>
+      </div>
+      <figcaption className="legend donut-legend">
+        {visible.map((part) => (
+          <span key={part.name}>
+            <i style={{ background: part.colours[0] }} />{part.name}<b>{formatPercent(part.value, total)}</b>
+          </span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** One whole split into parts. Hover or tab through the parts for exact numbers. */
+export function SegmentedBar({ parts }) {
+  const visible = colourParts(parts);
   const total = visible.reduce((all, part) => all + part.value, 0);
   let start = 0;
 
   return (
     <figure className="chart">
       <div className="segments">
-        {visible.map((part, index) => {
+        {visible.map((part) => {
           const share = (part.value / total) * 100;
           const side = start + share / 2 > 50 ? 'right' : 'left';
           start += share;
           return (
             <span key={part.name} className="segment mark" tabIndex={0} role="img"
               aria-label={`${part.name}: ${formatMoney(part.value)}, ${formatPercent(part.value, total)}`}
-              style={{ flexGrow: part.value, background: coloursOf(part, index)[0], color: coloursOf(part, index)[1] }}>
+              style={{ flexGrow: part.value, background: part.colours[0], color: part.colours[1] }}>
               {share >= 10 && formatPercent(part.value, total)}
               <span className={`tip ${side}`}>
                 <strong>{formatMoney(part.value)}</strong>{part.name}, {formatPercent(part.value, total)}
@@ -53,7 +114,7 @@ export function SegmentedBar({ parts }) {
           );
         })}
       </div>
-      <Legend entries={visible.map((part, index) => [part.name, coloursOf(part, index)[0]])} />
+      <Legend entries={visible.map((part) => [part.name, part.colours[0]])} />
     </figure>
   );
 }
