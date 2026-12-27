@@ -32,7 +32,6 @@ export default function FundsPage() {
       <div className="page-head">
         <div>
           <h1>Funds</h1>
-          <p>Every fund you administer, from the first promise to the last payout.</p>
         </div>
         <DialogButton label="New fund" title="Create a fund" className="bright">
           {(close) => (

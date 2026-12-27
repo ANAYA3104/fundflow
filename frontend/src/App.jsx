@@ -41,7 +41,6 @@ export default function App() {
           <NavLink to="/funds"><Icon name="funds" />Funds</NavLink>
           <NavLink to="/investors"><Icon name="investors" />Investors</NavLink>
         </nav>
-        <span className="demo-note">Demo with made-up data, in Indian rupees</span>
         <span className="user">{user.username}</span>
         <button className="ghost" onClick={logout}>Log out</button>
       </header>

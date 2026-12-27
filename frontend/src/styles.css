@@ -62,11 +62,10 @@ main { max-width: 1720px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 48px) 7
 .topbar { display: flex; align-items: center; gap: 16px; max-width: 1720px; margin: 0 auto; padding: 18px clamp(16px, 3vw, 48px); color: #fff; }
 .topbar .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 23px; font-weight: 750; font-stretch: 112%; text-decoration: none; }
 .topbar .brand img { width: 30px; height: 30px; }
-.topbar .demo-note { color: var(--on-night); font-size: 14px; }
 .topbar .user { margin-left: auto; }
 /* The main links in the header look like the fund tabs */
 .topbar .tabs { margin: 0; }
-.page-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .page-head p { margin: 6px 0 0; color: var(--on-night); }
 .page-head dialog p { margin: 0 0 18px; }
 .breadcrumb { margin: 0 0 6px; font-size: 14px; }
@@ -366,7 +365,6 @@ dialog .card-head { flex-wrap: nowrap; align-items: start; }
 
 @media (max-width: 700px) {
   .topbar { flex-wrap: wrap; }
-  .topbar .demo-note { display: none; }
   .topbar .tabs { order: 1; width: 100%; }
   .card:not(.fund-card) { padding: 18px; }
   .fund-card-top, .fund-card dl div { padding: 18px; }

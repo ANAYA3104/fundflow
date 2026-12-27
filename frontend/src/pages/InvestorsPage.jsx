@@ -25,7 +25,6 @@ export default function InvestorsPage() {
       <div className="page-head">
         <div>
           <h1>Investors</h1>
-          <p>Pension trusts, insurers and family offices that promise money to your funds.</p>
         </div>
         <DialogButton label="New investor" title="Add an investor" className="bright">
           {(close) => (
