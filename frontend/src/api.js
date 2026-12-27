@@ -37,6 +37,7 @@ async function request(method, url, body, headers = {}) {
 export const api = {
   get: (url) => request('GET', url),
   post: (url, data) => request('POST', url, JSON.stringify(data), { 'Content-Type': 'application/json' }),
+  delete: (url) => request('DELETE', url),
   upload: (url, file) => {
     const form = new FormData();
     form.append('file', file);

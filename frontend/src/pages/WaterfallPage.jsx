@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
 import { CascadeChart } from '../charts.jsx';
 import { Card, DialogButton, Empty, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
-import { formatDate, formatMoney, sum } from '../format.js';
+import { formatDate, formatMoney, plural, sum } from '../format.js';
 import { useData, useIdempotencyKey } from '../hooks.js';
 import { useToast } from '../toast.jsx';
 
@@ -21,7 +21,7 @@ export default function WaterfallPage() {
         {(list) => {
           const paidIn = sum(list, 'paidAmount');
           return paidIn > 0
-            ? <Simulator url={url} paidIn={paidIn} onSaved={distributions.reload} />
+            ? <Simulator url={url} paidIn={paidIn} saved={distributions.data ?? []} onSaved={distributions.reload} />
             : <Card title="Waterfall"><Empty>No capital has been paid in yet, so there is nothing to distribute.</Empty></Card>;
         }}
       </Loaded>
@@ -39,7 +39,7 @@ export default function WaterfallPage() {
 }
 
 /** Drag the slider to see who gets what. The backend calculates every preview, so the rules live in one place. */
-function Simulator({ url, paidIn, onSaved }) {
+function Simulator({ url, paidIn, saved, onSaved }) {
   const [date, setDate] = useState(new Date().toLocaleDateString('en-CA')); // en-CA gives 2026-01-31
   const [amount, setAmount] = useState(String(Math.round(paidIn * 1.5)));
   const [preview, setPreview] = useState(null); // { request, result }
@@ -90,7 +90,13 @@ function Simulator({ url, paidIn, onSaved }) {
       <div className="pair waterfall">
         <section className="panel">
           <h2>What if the fund sells something?</h2>
-          <p>Drag the slider and watch the money fill the tiers from top to bottom. Nothing is saved yet.</p>
+          <p>Drag the slider and watch the money fill the tiers from top to bottom. This is only a preview until you save it.</p>
+          {saved.length > 0 && (
+            <p>
+              Already paid out: <strong>{formatMoney(sum(saved, 'totalAmount'))}</strong> in {plural(saved.length, 'distribution')},
+              listed below. Saving here adds a new one.
+            </p>
+          )}
           <div className="simulator">
             <input type="range" aria-label="Amount to distribute" min={step} max={max} step={step}
               value={Number(amount) || step} onChange={(event) => setAmount(event.target.value)} />
@@ -106,7 +112,7 @@ function Simulator({ url, paidIn, onSaved }) {
                 <div><span>GP receives</span><strong>{formatMoney(preview.result.totals.gpTotal)}</strong></div>
               </div>
               {upToDate && (
-                <DialogButton label="Save this distribution" title="Save this distribution?" className="bright">
+                <DialogButton label="Save as a new distribution" title="Save as a new distribution?" className="bright">
                   {(close) => (
                     <>
                       <p>

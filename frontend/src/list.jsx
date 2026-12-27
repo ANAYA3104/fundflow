@@ -71,6 +71,7 @@ export function SortableTable({ list, columns, children }) {
         <thead>
           <tr>
             {columns.map(([field, label, isNumber]) => {
+              if (!field) return <th key="actions" aria-label="Actions" />;
               const ascending = list.sort === field;
               const descending = list.sort === `-${field}`;
               const largestFirst = isNumber ? !descending : ascending;

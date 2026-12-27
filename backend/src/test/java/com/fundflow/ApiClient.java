@@ -2,6 +2,7 @@ package com.fundflow;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,6 +43,10 @@ public class ApiClient {
 
 	public ResultActions postJson(String url, String json) throws Exception {
 		return mockMvc.perform(post(url).with(user("demo")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	public ResultActions deleteJson(String url) throws Exception {
+		return mockMvc.perform(delete(url).with(user("demo")).with(csrf()));
 	}
 
 	public ResultActions uploadCsv(String url, String csv) throws Exception {

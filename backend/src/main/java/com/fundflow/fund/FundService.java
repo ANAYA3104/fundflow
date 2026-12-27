@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.fundflow.common.ConflictException;
 import com.fundflow.common.NotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -47,6 +48,23 @@ public class FundService {
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Fund lockFund(Long id) {
 		return funds.findWithLockById(id).orElseThrow(() -> new NotFoundException("Fund " + id + " not found"));
+	}
+
+	/** Deletes a fund and its commitments, but only while it has no money history. The ledger must be kept. */
+	@Transactional
+	public void deleteFund(Long id) {
+		Fund fund = lockFund(id);
+		if (fund.isClosed()) {
+			throw new ConflictException(fund.getName() + " has already called capital, so its records must be kept");
+		}
+		commitments.deleteByFundId(id);
+		funds.delete(fund);
+		try {
+			funds.flush();
+		}
+		catch (DataIntegrityViolationException ex) { // only bank statements can still refer to the fund
+			throw new ConflictException(fund.getName() + " has an uploaded bank statement, so its records must be kept");
+		}
 	}
 
 	@Transactional

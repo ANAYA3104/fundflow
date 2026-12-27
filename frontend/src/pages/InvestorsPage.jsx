@@ -14,6 +14,12 @@ export default function InvestorsPage() {
     toast(`${values.name} was added`);
   }
 
+  async function deleteInvestor(investor) {
+    await api.delete(`/api/investors/${investor.id}`);
+    investors.reload();
+    toast(`${investor.name} was deleted`);
+  }
+
   return (
     <>
       <div className="page-head">
@@ -33,7 +39,7 @@ export default function InvestorsPage() {
       <Loaded request={investors}>
         {(rows) => rows.length === 0
           ? <Card><Empty>No investors yet. Add the first one with the New investor button.</Empty></Card>
-          : <InvestorList rows={rows} />}
+          : <InvestorList rows={rows} onDelete={deleteInvestor} />}
       </Loaded>
     </>
   );
@@ -42,7 +48,7 @@ export default function InvestorsPage() {
 /** Sahyadri Pension Trust becomes SP. */
 const initials = (name) => name.split(/\s+/).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join('');
 
-function InvestorList({ rows }) {
+function InvestorList({ rows, onDelete }) {
   const list = useList(rows, { searchIn: ['name', 'email'], defaultSort: 'name' });
 
   return (
@@ -50,11 +56,21 @@ function InvestorList({ rows }) {
       <div className="toolbar"><SearchBox list={list} label="Search by name or email" /></div>
       <Card>
         {list.total === 0 ? <Empty>No investor matches “{list.query}”.</Empty> : (
-          <SortableTable list={list} columns={[['name', 'Investor'], ['email', 'Email']]}>
+          <SortableTable list={list} columns={[['name', 'Investor'], ['email', 'Email'], ['', '']]}>
             {list.visible.map((investor) => (
               <tr key={investor.id}>
                 <td><span className="person"><i aria-hidden="true">{initials(investor.name)}</i>{investor.name}</span></td>
                 <td>{investor.email}</td>
+                <td>
+                  <DialogButton label="Delete" title={`Delete ${investor.name}?`} className="link">
+                    {(close) => (
+                      <>
+                        <p>This works only if the investor has promised nothing to any fund. It cannot be undone.</p>
+                        <Form submitLabel="Yes, delete this investor" onSubmit={() => onDelete(investor).then(close)} />
+                      </>
+                    )}
+                  </DialogButton>
+                </td>
               </tr>
             ))}
           </SortableTable>

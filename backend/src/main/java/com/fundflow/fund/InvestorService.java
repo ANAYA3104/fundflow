@@ -1,6 +1,7 @@
 package com.fundflow.fund;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.fundflow.common.ConflictException;
 import com.fundflow.common.NotFoundException;
@@ -15,8 +16,11 @@ public class InvestorService {
 
 	private final InvestorRepository investors;
 
-	public InvestorService(InvestorRepository investors) {
+	private final CommitmentRepository commitments;
+
+	public InvestorService(InvestorRepository investors, CommitmentRepository commitments) {
 		this.investors = investors;
+		this.commitments = commitments;
 	}
 
 	@Transactional
@@ -33,6 +37,18 @@ public class InvestorService {
 
 	public Investor getInvestor(Long id) {
 		return investors.findById(id).orElseThrow(() -> new NotFoundException("Investor " + id + " not found"));
+	}
+
+	/** Deletes an investor who has promised nothing to any fund. */
+	@Transactional
+	public void deleteInvestor(Long id) {
+		Investor investor = getInvestor(id);
+		List<Commitment> promises = commitments.findByInvestorIdOrderById(id);
+		if (!promises.isEmpty()) {
+			String fundNames = promises.stream().map(promise -> promise.getFund().getName()).collect(Collectors.joining(", "));
+			throw new ConflictException(investor.getName() + " has a commitment to " + fundNames + ", so it must be kept");
+		}
+		investors.delete(investor);
 	}
 
 }

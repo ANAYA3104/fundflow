@@ -17,6 +17,7 @@ export default function CapitalCallsPage() {
   const committed = sum(commitments.data ?? [], 'amount');
   const called = sum(calls.data ?? [], 'totalAmount');
   const unfunded = committed - called;
+  const loaded = calls.data && commitments.data;
 
   async function issueCall(values) {
     await api.post(url, { ...values, idempotencyKey: key.value });
@@ -30,16 +31,18 @@ export default function CapitalCallsPage() {
     <>
       <KeyFigure band label="Can still be called" value={unfunded}>
         <Ring value={called} max={committed} label="Called" />
-        <p>of the promises called. Each call is split between investors by their commitments.</p>
-        <DialogButton label="Issue a call" title="Issue a capital call" className="bright">
-          {(close) => (
-            <Form submitLabel="Issue call" onSubmit={(values) => issueCall(values).then(close)}>
-              <Field label="Call date" name="callDate" type="date" />
-              <Field label="Due date" name="dueDate" type="date" />
-              <MoneyField label={`Total amount (up to ${formatMoney(unfunded)})`} name="amount" />
-            </Form>
-          )}
-        </DialogButton>
+        <p>of the promises called. {loaded && callStatus(committed, unfunded)}</p>
+        {loaded && unfunded > 0 && (
+          <DialogButton label="Issue a call" title="Issue a capital call" className="bright">
+            {(close) => (
+              <Form submitLabel="Issue call" onSubmit={(values) => issueCall(values).then(close)}>
+                <Field label="Call date" name="callDate" type="date" />
+                <Field label="Due date" name="dueDate" type="date" />
+                <MoneyField label={`Total amount (up to ${formatMoney(unfunded)})`} name="amount" />
+              </Form>
+            )}
+          </DialogButton>
+        )}
       </KeyFigure>
 
       <Loaded request={calls}>
@@ -49,6 +52,12 @@ export default function CapitalCallsPage() {
       </Loaded>
     </>
   );
+}
+
+function callStatus(committed, unfunded) {
+  if (committed === 0) return 'Add commitments before issuing a call.';
+  if (unfunded <= 0) return 'This fund is fully called, so no more calls can be issued.';
+  return 'Each call is split between investors by their commitments.';
 }
 
 function CapitalCall({ call, onChange }) {

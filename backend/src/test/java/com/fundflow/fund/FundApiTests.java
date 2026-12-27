@@ -160,6 +160,54 @@ class FundApiTests {
 				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
+	@Test
+	void deletesAFundWithItsCommitmentsAndThenTheInvestor() throws Exception {
+		createFundAndInvestor();
+		postJson("/api/funds/1/commitments", commitment("5000000")).andExpect(status().isCreated());
+
+		api.deleteJson("/api/investors/1")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value("Maple Pension has a commitment to Alpha Fund I, so it must be kept"));
+		api.deleteJson("/api/funds/1").andExpect(status().isNoContent());
+		api.deleteJson("/api/investors/1").andExpect(status().isNoContent());
+
+		api.getJson("/api/funds").andExpect(jsonPath("$.length()").value(0));
+		api.getJson("/api/investors").andExpect(jsonPath("$.length()").value(0));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM commitment", Integer.class)).isZero();
+	}
+
+	@Test
+	void keepsAFundThatHasCalledCapital() throws Exception {
+		createFundAndInvestor();
+		postJson("/api/funds/1/commitments", commitment("5000000")).andExpect(status().isCreated());
+		postJson("/api/funds/1/capital-calls", """
+				{"callDate": "2025-01-01", "dueDate": "2025-01-15", "amount": 1000, "idempotencyKey": "call-1"}""")
+				.andExpect(status().isCreated());
+
+		api.deleteJson("/api/funds/1")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value("Alpha Fund I has already called capital, so its records must be kept"));
+		api.getJson("/api/funds/1/commitments").andExpect(jsonPath("$.length()").value(1));
+	}
+
+	@Test
+	void keepsAFundThatHasABankStatement() throws Exception {
+		createFundAndInvestor();
+		postJson("/api/funds/1/commitments", commitment("5000000")).andExpect(status().isCreated());
+		jdbc.update("INSERT INTO bank_statement (fund_id, file_name, uploaded_at) VALUES (1, 'bank.csv', now())");
+
+		api.deleteJson("/api/funds/1")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value("Alpha Fund I has an uploaded bank statement, so its records must be kept"));
+		api.getJson("/api/funds/1/commitments").andExpect(jsonPath("$.length()").value(1));
+	}
+
+	@Test
+	void deletingSomethingUnknownIsNotFound() throws Exception {
+		api.deleteJson("/api/funds/99").andExpect(status().isNotFound());
+		api.deleteJson("/api/investors/99").andExpect(status().isNotFound());
+	}
+
 	private void createFundAndInvestor() throws Exception {
 		postJson("/api/funds", FUND).andExpect(status().isCreated());
 		postJson("/api/investors", INVESTOR).andExpect(status().isCreated());

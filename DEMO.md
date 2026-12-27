@@ -46,7 +46,7 @@ crores below the field. You can also drag the slider.*
 
 > "Every number is explained, which matters when an investor asks why they got this amount."
 
-*Click **Save this distribution** and confirm.*
+*Click **Save as a new distribution** and confirm.*
 
 ## 5. The ledger (20 seconds)
 

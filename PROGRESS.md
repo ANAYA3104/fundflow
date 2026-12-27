@@ -59,7 +59,8 @@ npm test
 - One commitment per investor per fund.
 - Fund names and investor emails are unique, ignoring upper and lower case.
 - All amounts are in a single currency, so there is no currency field.
-- There are no edit or delete APIs yet; the plan does not ask for them.
+- There are no edit APIs; the plan does not ask for them.
+- A fund can be deleted until its first capital call or bank statement, and an investor while they have no commitment. After that the records must be kept, because the ledger is never deleted.
 - No login yet: the APIs are open. The demo login is planned with the UI in Phase 6.
 
 ## Phase 3: Capital calls and ledger (done)
