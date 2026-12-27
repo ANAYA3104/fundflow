@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { api } from '../api.js';
-import { Badge, Card, DialogButton, Empty, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
+import { Badge, Card, DialogButton, ErrorMessage, Field, Form, Loaded, MoneyCell, MoneyField, Table } from '../components.jsx';
 import { formatDate, formatLabel, formatMoney } from '../format.js';
 import { useData } from '../hooks.js';
 import { Icon } from '../icons.jsx';
@@ -28,25 +28,32 @@ export default function ReconciliationPage() {
     refresh(`${posted} payment(s) recorded from ${statement.fileName}`);
   }
 
+  const waiting = review.data ?? [];
+
   // Everything investors still owe, as choices for applying a bank transaction
   const openItems = (calls.data ?? []).flatMap((call) => call.items).filter((item) => item.status !== 'PAID');
 
   return (
     <>
-      <div className="pair">
+      <ErrorMessage error={review.error} />
+      {/* The decision box appears only while a transfer is waiting. Until then the upload uses the full width. */}
+      <div className={waiting.length > 0 ? 'pair' : 'pair single'}>
         <section className="panel">
-          <h2>Upload a bank statement</h2>
-          <DropZone onFile={upload} />
-          <p>The app records what it is sure about, and asks you about the rest. Uploading a file twice never pays twice.</p>
+          <div>
+            <h2>Upload a bank statement</h2>
+            <p>The app records what it is sure about. If a transfer is unclear, it appears here for your decision.</p>
+            <p>Uploading a file twice never pays twice.</p>
+          </div>
+          <div className="upload"><DropZone onFile={upload} /></div>
         </section>
 
-        <Card title="Needs your decision">
-          <Loaded request={review}>
-            {(list) => list.length === 0 ? <Empty>Nothing is waiting for you.</Empty> : list.map((transaction) => (
+        {waiting.length > 0 && (
+          <Card title="Needs your decision">
+            {waiting.map((transaction) => (
               <ReviewItem key={transaction.id} transaction={transaction} openItems={openItems} onResolved={refresh} />
             ))}
-          </Loaded>
-        </Card>
+          </Card>
+        )}
       </div>
 
       <Loaded request={statements}>
